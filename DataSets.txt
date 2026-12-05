@@ -1,0 +1,22 @@
+DataSets
+
+JobStreet JobPositng dataset [Mar 23, 2023–Jun 19, 2024]
+: hf://datasets/azrai99/job-dataset/jobstreet_all_job_dataset.csv
+
+Monthly Employment by Status in Employment [Jan 2016–Sep 2026]
+: https://storage.dosm.gov.my/labour/lfs_month_status.parquet
+
+Monthly Principal Labour Force Statistics[Jan 2010–Sep 2026]
+: https://storage.dosm.gov.my/labour/lfs_month.parquet
+
+Annual Salaries & Wages by Occupation & Sex [2010 - 2025]
+: https://storage.dosm.gov.my/labour/wages_occupation.parquet
+
+Annual Salaries & Wages by Skill Category & Sex [2010 - 2025]
+: https://storage.dosm.gov.my/labour/wages_skill.parquet
+
+Annual Salaries & Wages by Sector & Sex [2010 - 2025]
+: https://storage.dosm.gov.my/labour/wages_sector.parquet
+
+Annual Salaries & Wages by Industry & Sex [2010 - 2025]
+: https://storage.dosm.gov.my/labour/wages_industry.parquet
