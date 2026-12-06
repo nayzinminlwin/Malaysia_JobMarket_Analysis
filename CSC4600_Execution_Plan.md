@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 and B0-B6 are implemented; the Phase A pipeline and B0-B6 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 and B0-B7 are implemented; the Phase A pipeline and B0-B7 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -417,6 +417,8 @@ Rows:
 Attributes:
 - Drop near-constant columns (variance threshold), and one of each highly correlated pair (|r| > 0.9). Expect `lf`, `lf_employed`, `lf_unemployed`, `lf_outside` and the status levels to be strongly correlated.
 - Record all removals in the removal table.
+
+**B7 implementation log [VERIFIED]:** all four row-key checks found no duplicates. The wage checksum table retains 768 rows containing `overall` and/or `both` totals; the mining wage table excludes 192 overall rows and 576 remaining both-sex rows, retaining 1,152 male/female group rows. The removal table records six numeric attribute removals: monthly `p_rate`, `lf`, and `ep_ratio` (correlated with higher-priority retained features); the persons-table `employed` total (correlated with `employed_employee`); the constant `employed` share; and `wages_mean` (correlated with `wages_median` in every dimension/sex stratum). The monthly mining table retains `lf_employed`, `u_rate`, `lf_unemployed`, and `lf_outside`; persons/shares retain the four employment-status components; the wage table retains `recipients` and `wages_median`. B0-B6 source and audit tables are unchanged.
 
 ---
 
