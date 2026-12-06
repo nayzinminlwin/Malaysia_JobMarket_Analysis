@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 and B0-B2 are implemented; the Phase A pipeline and B0-B2 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 and B0-B3 are implemented; the Phase A pipeline and B0-B3 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -377,6 +377,8 @@ Wage checks, for each year and sex:
 
 Cross-source coverage (not an error):
 13. Wage `recipients` versus LFS `employed_employee`: January 2024 example 10,238.4k versus 12,231.9k, a gap of about 2.0 million (about 16%). **Expected**, because the wage tables cover citizens aged 15-64 only and exclude casual and domestic workers, and the two surveys have different reference periods. Compare the **annual average** of the monthly LFS figure with the annual wage figure. Keep the ratio as a derived attribute (`wage_coverage_ratio`). Do not "fix" it. Whether LFS employees are citizens only is **[TO VERIFY in the LFS technical notes]**.
+
+**B3 implementation log [VERIFIED]:** all LFS identities and status-share checks, wage-gender and overall checks, occupation/skill roll-ups, and wage-table weighted means passed except for the explicitly listed exceptions below. The notebook leaves **22 over-tolerance comparisons** flagged for B4 classification: one status-component sum (Sep 2026, 1.1k), seven industry-category recipient sums (largest shortfall 2.8k), one industry weighted mean (RM 1.47), twelve services sector-to-industry recipient roll-ups (largest shortfall 2.7k), and one services weighted mean (RM 1.61). These source values are not adjusted. The annual coverage ratio is 0.794-0.828 for 2016-2025; the January 2024 spot check is 10,238.4k wage recipients versus 12,231.9k LFS employees (ratio 0.837), an expected definition/period gap rather than a reconciliation failure.
 
 ### B4. Mismatch classification
 | Type | Example | Action |
