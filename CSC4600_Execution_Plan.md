@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A5 are implemented in `CSC4600_notebook.ipynb`; Phase A6 is next. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A5.5 are implemented in `CSC4600_notebook.ipynb`; Phase A6 is next. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -215,7 +215,7 @@ The dataset is intended for Malaysian job postings, and the sampled records have
 - Exclude a posting from Malaysia-scope analyses only when its advertised work location is confirmed to be outside Malaysia. Keep non-MYR postings in non-salary analyses; exclude them from MYR salary comparisons unless a documented, date-appropriate conversion is verified.
 - Never convert "$" to RM blindly; first determine whether it means SGD, USD, or another currency.
 
-**A4 run result [VERIFIED]:** the post-A2 table retained all 55,868 postings. Its 204 distinct nonblank location values produced no recognized foreign-place matches; 55,681 were classified as within Malaysia scope and 187 `Others` values as unknown, with both groups retained. Observed currency counts were 24,267 MYR, 2 explicit SGD, 398 ambiguous bare-dollar, and 31,201 unspecified. Of the unspecified records, 31,025 had missing/blank salary values and remain missing; only 176 had nonblank unmarked salary text and are flagged as `MYR_assumed` under D11. No currency conversion was applied. The Singapore-style `Pte Ltd` suffix appeared on 1,030 postings, including 1,028 with a recognized Malaysian location, and was not used to exclude rows. The primary MYR-comparison eligibility count is 24,443; the explicit-MYR-only sensitivity count is 24,267, with salary-result comparisons scheduled for A6 after pay-period normalization.
+**A4 run result [VERIFIED]:** the post-A2 table retained all 55,868 postings. Its 204 distinct nonblank location values produced no recognized foreign-place matches; 55,681 were classified as within Malaysia scope and 187 `Others` values as unknown, with both groups retained. Observed currency counts were 24,267 MYR, 2 explicit SGD, 398 ambiguous bare-dollar, and 31,201 unspecified. Of the unspecified records, 31,025 had missing/blank salary values and remain missing; only 176 had nonblank unmarked salary text and are flagged as `MYR_assumed` under D11. A4 did not convert currencies; conversion is handled in A5.5. The Singapore-style `Pte Ltd` suffix appeared on 1,030 postings, including 1,028 with a recognized Malaysian location, and was not used to exclude rows. The A4 primary MYR-comparison eligibility count is 24,443; the explicit-MYR-only sensitivity count is 24,267, with salary-result comparisons scheduled for A6 after currency and pay-period normalization.
 
 ### A5. Salary parsing
 Work from the pattern census in A1, not from guesses.
@@ -228,8 +228,17 @@ Work from the pattern census in A1, not from guesses.
 
 **A5 run result [VERIFIED]:** all 55,868 rows were retained and the raw table remained unchanged. The original salary string is preserved and normalized text is stored separately. Of the postings, 31,025 have missing/blank salaries, 24,772 parsed (24,398 ranges, 368 single values, and 6 max-only; no observed `From`-only records), 71 nonblank strings across 30 distinct values are unparseable, and none have invalid numeric bounds. The parsed set includes month, year, and hour periods; 740 parsed postings have no explicit period and remain unnormalized. Numeric values in 10 qualifier suffixes were counted separately rather than treated as salary bounds. A4 currency classifications and D11 assumption flags were preserved.
 
+### A5.5. Currency normalization to MYR
+- Use BNM's [monthly exchange-rates dataset](https://data.bnm.gov.my/data-catalogue/exchangerates) through the [data.gov.my CSV mirror](https://storage.data.gov.my/finsector/exr/monthly.csv), selecting `indicator = avg`. The BNM download returned HTTP 403 from the notebook kernel, so use the BNM-sourced mirror. It reports MYR per unit of foreign currency; multiply foreign-currency salary bounds by the matching rate.
+- Match the rate month to A3's `month_start` Malaysia-local calendar month. Do not substitute a neighboring month's rate if a month or rate is missing.
+- Explicit MYR and D11-assumed MYR use an identity rate of 1. Convert other currencies only when A4 identified an unambiguous currency code and BNM provides that month's rate.
+- Leave bare `$`/`¥` and other ambiguous denominations unconverted. Preserve original amounts and currencies; create separate MYR amount columns and record the rate month, rate, source, and conversion status.
+- Keep A4's pre-conversion eligibility and explicit-MYR-only sensitivity fields intact. A5.5 adds an after-FX primary eligibility field for A6.
+
+**A5.5 run result [VERIFIED]:** the BNM-sourced mirror provided 359 monthly observations (1997-01 through 2026-11) across 27 currency columns. All 55,868 postings were retained, the raw table was unchanged, and the working table grew from 42 to 51 columns. No posting lacked a usable month/rate, and no currency was unsupported. The FX status profile contains 24,267 explicit-MYR, 176 D11-assumed-MYR, 2 converted-foreign, 398 ambiguous-currency (left unconverted), and 31,025 missing-salary postings. The two SGD conversions used the Malaysia-local posting month: SGD 2,500–3,100 at 3.5126 in April 2024 became RM 8,781.50–10,889.06 (midpoint RM 9,835.28); SGD 5,700 at 3.4919 in May 2024 became RM 19,903.83. After-FX MYR eligibility is 24,445, versus 24,267 for the preserved explicit-MYR-only sensitivity. These are currency-eligibility counts; pay-period normalization remains for A6.
+
 ### A6. Pay period to monthly
-- Convert every salary to a **monthly** figure. Document each assumption: working hours per day and working days per month for hourly/daily pay, divide by 12 for yearly, and the weeks-to-month factor for weekly pay **[ASSUMPTION; choose standard values and state the source]**.
+- Convert the A5.5 RM salary values to a **monthly** figure. Document each assumption: working hours per day and working days per month for hourly/daily pay, divide by 12 for yearly, and the weeks-to-month factor for weekly pay **[ASSUMPTION; choose standard values and state the source]**.
 - Keep `salary_period_original`.
 - Run a quick sensitivity check on the assumption (for example, change days per month and see whether medians move meaningfully).
 - If hourly and daily postings are very few, excluding them is simpler and more honest than converting.
