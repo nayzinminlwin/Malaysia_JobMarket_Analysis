@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 and B0-B4 are implemented; the Phase A pipeline and B0-B4 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 and B0-B5 are implemented; the Phase A pipeline and B0-B5 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -399,6 +399,8 @@ Cross-source coverage (not an error):
 6. Add an ordinal `skill_rank` for the skill dimension (low < semi < skilled) for later encoding.
 
 Warning to repeat in the report: the four dimensions slice the same workers. **Never add numbers across dimensions.** Analyse one dimension at a time and use the others as validation.
+
+**B5 implementation log [VERIFIED]:** `wages_long` has 1,920 rows and 10 columns, with the expected rows per dimension (occupation 480, skill 192, sector 288, industry 960). Labels are trimmed and lowercase, `year` is derived from `date`, and there are no duplicate `(date, sex, dimension, category)` keys. Overall and both-sex rows remain present. The skill ranks are low-skilled = 1, semi-skilled = 2, skilled = 3; no cross-dimension join or sum was performed.
 
 ### B6. Outliers in DOSM data
 - Apply the 1.5 x IQR rule or z-scores to wages and recipients **within each dimension and sex**, not across the pooled data.
