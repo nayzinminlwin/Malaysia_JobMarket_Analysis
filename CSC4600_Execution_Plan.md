@@ -457,6 +457,8 @@ Join annual LFS context (annual averages of unemployment rate, participation, em
 
 Derived columns: `share_of_recipients` (category recipients / overall recipients within dimension, year and sex), `wage_relative_to_overall`, `wage_yoy_growth`, `recipients_yoy_growth`, and `exposure_group` (the primary and sensitivity splits in D8).
 
+**C4 implementation log [VERIFIED]:** `wages_integrated` retains all 1,920 stacked wage rows. Annual LFS context and the dimension/year/sex overall references each matched all 1,920 rows without row expansion. The overall rows have recipient share and relative median wage equal to 1; growth rates use the prior year only, with no missing-value fill. D8's primary and narrow exposure mappings cover all nine non-total occupation labels; the broad comparator, broad-exposed/narrow-comparator, and narrow-exposed groups each contain 144 rows (three categories across 16 years and three sex values). Employee-share context remains structurally missing before 2016.
+
 ### C5. Integration problems log (for the report and the bonus)
 Record each problem, count, and how it was resolved: date-granularity mismatch, persons/share duplication, cartesian product risk, structural missingness before 2016, no wages for 2026, census-base break, coverage mismatch, rounding.
 
