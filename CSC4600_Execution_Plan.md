@@ -475,6 +475,8 @@ Record each problem, count, and how it was resolved: date-granularity mismatch, 
 - **Scaling:** standardise (z-score) numerics before PCA and distance-based steps; min-max only where bounded values are needed for charts. Fit scalers on training data only if used in modelling.
 - **Discretisation:** at least one attribute into bins, for example unemployment rate into low / medium / high, monthly salary into bands, wage-relative-to-overall into below / near / above.
 
+**D1 implementation log [VERIFIED]:** the notebook has execution-verified D1 transformations in one section: dates are parsed, nominal fields are category-typed, selected numeric fields are coerced, and the original integrated tables remain unchanged. D1 creates `monthly_integrated_d1` and `wages_integrated_d1`, one-hot encodings for nominal fields, empirical tertile unemployment bands, wage-relative-to-overall bands, monthly wage bands, and a 2016-forward PCA-ready numeric table. Numeric standardisation uses medians and standard deviations fitted only from pre-AI 2016-Nov 2022 observations; later observations are transformed with those training parameters and no scaler is fitted on the test period.
+
 ### D2. Attribute filtering recap (2.3)
 Apply thresholds from the configuration cell: missing-value limit, variance threshold, |r| > 0.9. Report the removal table with the reason for each removal.
 
