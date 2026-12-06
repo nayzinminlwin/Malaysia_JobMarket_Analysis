@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A4 are implemented in `CSC4600_notebook.ipynb`; Phase A5 is next. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A5 are implemented in `CSC4600_notebook.ipynb`; Phase A6 is next. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -80,7 +80,7 @@ Category structure **[VERIFIED]**:
 | D8 | Use a broad, task-exposure proxy for occupation groups, plus a narrower sensitivity split | For this split, AI means generative-AI task exposure, not every AI or automation technology. Main exposed proxy: managers, professionals, technicians, clerical support, service and sales, and elementary occupations. Comparator: agriculture, craft and related trades, and plant/machine operators. Narrow sensitivity: professionals, technicians, and clerical support versus the other groups. Neither group is labelled immune to AI |
 | D9 | Use a minimum of 200 postings per Malaysia-local month when interpreting monthly JobStreet AI-share comparisons | Retain and report all postings and monthly counts; flag lower-volume months rather than deleting them. A1's UTC counts are preliminary; recalculate after A3 converts timestamps. Flag partial months separately (A3) |
 | D10 | For exact title/company/description reposts under different IDs, retain the earliest listing | Earliest valid `listingDate` measures first-seen demand; when dates tie or are unparseable, stable source order determines the retained row |
-| D11 | Treat nonblank salary strings without explicit currency markers as MYR for the primary salary analysis | Preserve observed currency as `unspecified`, flag the MYR assumption, keep missing salaries missing, and compare the salary results with an explicit-MYR-only sensitivity at A5 |
+| D11 | Treat nonblank salary strings without explicit currency markers as MYR for the primary salary analysis | Preserve observed currency as `unspecified`, flag the MYR assumption, keep missing salaries missing, and compare the salary results with an explicit-MYR-only sensitivity at A6 after pay-period normalization |
 
 ### 2.2 Remaining decisions (defaults accepted)
 
@@ -215,22 +215,25 @@ The dataset is intended for Malaysian job postings, and the sampled records have
 - Exclude a posting from Malaysia-scope analyses only when its advertised work location is confirmed to be outside Malaysia. Keep non-MYR postings in non-salary analyses; exclude them from MYR salary comparisons unless a documented, date-appropriate conversion is verified.
 - Never convert "$" to RM blindly; first determine whether it means SGD, USD, or another currency.
 
-**A4 run result [VERIFIED]:** the post-A2 table retained all 55,868 postings. Its 204 distinct nonblank location values produced no recognized foreign-place matches; 55,681 were classified as within Malaysia scope and 187 `Others` values as unknown, with both groups retained. Observed currency counts were 24,267 MYR, 2 explicit SGD, 398 ambiguous bare-dollar, and 31,201 unspecified. Of the unspecified records, 31,025 had missing/blank salary values and remain missing; only 176 had nonblank unmarked salary text and are flagged as `MYR_assumed` under D11. No currency conversion was applied. The Singapore-style `Pte Ltd` suffix appeared on 1,030 postings, including 1,028 with a recognized Malaysian location, and was not used to exclude rows. The primary MYR-comparison eligibility count is 24,443; the explicit-MYR-only sensitivity count is 24,267, with salary-result comparisons scheduled for A5.
+**A4 run result [VERIFIED]:** the post-A2 table retained all 55,868 postings. Its 204 distinct nonblank location values produced no recognized foreign-place matches; 55,681 were classified as within Malaysia scope and 187 `Others` values as unknown, with both groups retained. Observed currency counts were 24,267 MYR, 2 explicit SGD, 398 ambiguous bare-dollar, and 31,201 unspecified. Of the unspecified records, 31,025 had missing/blank salary values and remain missing; only 176 had nonblank unmarked salary text and are flagged as `MYR_assumed` under D11. No currency conversion was applied. The Singapore-style `Pte Ltd` suffix appeared on 1,030 postings, including 1,028 with a recognized Malaysian location, and was not used to exclude rows. The primary MYR-comparison eligibility count is 24,443; the explicit-MYR-only sensitivity count is 24,267, with salary-result comparisons scheduled for A6 after pay-period normalization.
 
 ### A5. Salary parsing
 Work from the pattern census in A1, not from guesses.
 1. Normalise the text: strip spaces, unify dashes (the sample uses an en dash), remove thousands separators.
-2. Extract `salary_currency` (RM / MYR / SGD / other), `salary_min`, `salary_max`, and `salary_period` (month / year / day / hour / week, whichever exist).
-3. Single-value postings: `min = max`. "Up to X" or "From X": keep as min-only or max-only and flag.
-4. Validate: `min <= max`; no negative or zero values; unparseable strings counted separately (not silently turned into nulls).
-5. `salary_mid = (min + max) / 2`.
-6. Keep the original string in a column for audit.
+2. Reuse A4's observed `salary_currency` and analysis-currency fields. Extract `salary_min`, `salary_max`, and `salary_period` (month / year / day / hour / week, whichever exist); do not convert currency or pay period here.
+3. Single-value postings: `min = max`. "Up to X" is max-only; "From X" is min-only. Keep and flag these one-sided bounds.
+4. Validate positive values and `min <= max`. Keep invalid records flagged; count nonblank unparseable strings separately instead of silently turning them into nulls.
+5. Compute `salary_mid = (min + max) / 2` only when both bounds are present and valid; one-sided records have no midpoint.
+6. Preserve the exact original salary string in an audit column.
+
+**A5 run result [VERIFIED]:** all 55,868 rows were retained and the raw table remained unchanged. The original salary string is preserved and normalized text is stored separately. Of the postings, 31,025 have missing/blank salaries, 24,772 parsed (24,398 ranges, 368 single values, and 6 max-only; no observed `From`-only records), 71 nonblank strings across 30 distinct values are unparseable, and none have invalid numeric bounds. The parsed set includes month, year, and hour periods; 740 parsed postings have no explicit period and remain unnormalized. Numeric values in 10 qualifier suffixes were counted separately rather than treated as salary bounds. A4 currency classifications and D11 assumption flags were preserved.
 
 ### A6. Pay period to monthly
 - Convert every salary to a **monthly** figure. Document each assumption: working hours per day and working days per month for hourly/daily pay, divide by 12 for yearly, and the weeks-to-month factor for weekly pay **[ASSUMPTION; choose standard values and state the source]**.
 - Keep `salary_period_original`.
 - Run a quick sensitivity check on the assumption (for example, change days per month and see whether medians move meaningfully).
 - If hourly and daily postings are very few, excluding them is simpler and more honest than converting.
+- **Decision required before A6:** 740 parsed postings have no explicit pay period. Decide whether to assume they are monthly or exclude them from monthly salary comparisons; do not infer a period silently.
 
 ### A7. Salary outliers and plausibility
 - Compute the 1.5 x IQR rule on **log monthly salary**, by country/currency group.
