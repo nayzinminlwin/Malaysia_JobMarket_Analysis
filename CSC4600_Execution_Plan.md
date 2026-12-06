@@ -433,6 +433,8 @@ Era definitions **[ASSUMPTION; set exact boundaries after looking at the series]
 - recovery (2022 up to Nov 2022)
 - AI era (Dec 2022 onwards)
 
+**C1 implementation log [VERIFIED]:** `monthly_spine` contains 201 month starts from 2010-01-01 through 2026-09-01, with no missing or duplicated month keys. Era boundaries are applied exactly as pre-COVID through 2020-02-01, COVID from 2020-03-01 through 2021-12-01, recovery from 2022-01-01 through 2022-11-01, and AI era from 2022-12-01 onward. Census-base labels follow the existing B2 rule: `2010_base` before 2025 and `2020_base` from 2025 onward. The spine is join-ready for `lfs_month` and the split status tables on `month_start`.
+
 ### C2. Build the monthly integrated table
 1. Start with `lfs_month` (201 rows).
 2. Left-join the status table (persons rows pivoted to wide columns, share rows separately or dropped) on `month_start`. Rows before 2016 stay empty in status columns.
