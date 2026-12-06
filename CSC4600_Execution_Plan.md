@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 and B0 are implemented; the Phase A pipeline and B0 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 and B0-B1 are implemented; the Phase A pipeline and B0-B1 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -340,6 +340,8 @@ Expected shapes from your table: `lfs_month` 201 x 8, `lfs_month_status` 258 x 7
 - Nulls per column; duplicate (date, category, sex) keys; date gaps in the monthly series (are all 201 months present?).
 - Category values per wage table (occupation 9 groups plus overall; skill 3 plus overall; sector 5 plus overall; industry sections plus overall) **[TO VERIFY exact counts]**.
 - Value ranges and any zeros or suppressed cells.
+
+**B1 implementation log [VERIFIED]:** all 39 columns across the six tables have zero nulls, and no duplicate business keys were found (monthly LFS by `date`, status by `date` + `variable`, wages by `date` + `sex` + category). The 201-month `lfs_month` series and the 129-month status series are complete with no date gaps. Wage category counts are 10 occupations, 4 skills, 6 sectors, and 20 industry-section values; the exact values are displayed in the notebook. The numeric profile reports ranges and finds no zero or non-numeric measurement cells, so no suppression marker was observed.
 
 ### B2. Structural traps and how to handle each
 | Trap | Handling |
