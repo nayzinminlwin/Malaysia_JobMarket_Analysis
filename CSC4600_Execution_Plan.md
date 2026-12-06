@@ -1,0 +1,626 @@
+# CSC4600 Pair Assignment: Execution Plan
+
+**Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
+**Environment:** Google Colab (web). Dashboard in Looker Studio.
+**Status of this document:** planning only, no code. Every step names its purpose, its checks, and the evidence it produces for the report.
+
+Tag legend used throughout:
+- **[VERIFIED]** read directly from a source page or from your sample records.
+- **[ASSUMPTION]** a modelling or design choice we make and must state in the report.
+- **[TO VERIFY]** I have not confirmed this. Check it in code or on the source page before relying on it.
+
+---
+
+## 1. Project snapshot
+
+### 1.1 The question and our stance
+
+We are **testing a claim, not defending it**. The claim: *"AI is replacing Malaysian talent and cutting salaries."*
+
+The claim is split into five sub-claims (section 3). For each one we write down, **before looking at any chart**, what would support it and what would refute it. The dashboard ends with a scorecard (supported / not supported / inconclusive) for each sub-claim.
+
+Hard limits we state openly in the report:
+- National aggregate tables cannot prove cause. COVID recovery, minimum wage changes, inflation and the 2025 census-base break all affect the series.
+- Evidence that employment *kept following its pre-AI trend* is real evidence against the claim. Evidence that it *departed* is only consistent with the claim.
+- JobStreet starts in March 2023, after the AI era began, so it cannot show job losses or pay cuts. It can only show demand for AI skills and how AI-related postings pay.
+
+### 1.2 Who does what
+
+| Person | Responsibilities |
+|---|---|
+| **Partner** | Stakeholder and business questions, attribute table, data quality report, Looker Studio dashboard, slides |
+| **You** | Notebook cleaning, DOSM join, PCA, charts, model |
+
+Dependencies between you: the partner's data quality report needs counts your notebook produces (section 12), and the dashboard needs the export files you produce (section 12).
+
+### 1.3 Datasets
+
+| Dataset | Grain | Period | Rows | Role |
+|---|---|---|---|---|
+| `lfs_month` | national, monthly | Jan 2010 - Sep 2026 | 201 | Employment, unemployment, participation (monthly backbone) |
+| `lfs_month_status` | national, monthly, two rows per month (persons and share) | Jan 2016 - Sep 2026 | 258 (129 months) | Employment mix: employers, employees, own-account, unpaid family |
+| `wages_occupation` | annual, by sex and MASCO occupation group | 2010 - 2025 | 480 | Wages and headcount by occupation |
+| `wages_skill` | annual, by sex and skill category | 2010 - 2025 | 192 | Roll-up of occupation |
+| `wages_sector` | annual, by sex and sector | 2010 - 2025 | 288 | Roll-up of industry |
+| `wages_industry` | annual, by sex and MSIC section | 2010 - 2025 | 960 | Wages and headcount by industry |
+| JobStreet postings | one row per posting | 23 Mar 2023 - 19 Jun 2024 (from your test run) | 59,306 | Supporting evidence: pre-processing showcase, AI-demand signal, asking salaries |
+
+Sources and licences:
+- OpenDOSM tables: Department of Statistics Malaysia, CC BY 4.0 **[VERIFIED]**.
+- JobStreet: `azrai99/job-dataset` on Hugging Face. **[VERIFIED]** The page header says Apache-2.0 while the dataset card says CC BY 4.0. Cite the card and mention the discrepancy in the data card section of the report.
+
+Column definitions **[VERIFIED]** from the OpenDOSM pages:
+
+- `lfs_month`: `date` (YYYY-MM-01), `lf` (labour force, '000), `lf_employed`, `lf_unemployed`, `lf_outside` (persons outside the labour force), all '000; `u_rate` (unemployed / labour force), `p_rate` (labour force / working-age 15-64 population), `ep_ratio` (employed / working-age 15-64 population).
+- `lfs_month_status`: `variable` ("persons" in '000 or "share" of employed), `date`, `employed`, `employed_employer`, `employed_employee`, `employed_own_account`, `employed_unpaid_family`.
+- Wage tables: `date` (YYYY-01-01, annual), `sex` (both / male / female), one category column (`occupation`, `skill`, `sector`, or `section`), `recipients` ('000), `wages_median` (RM per month), `wages_mean` (RM per month).
+
+Wage survey coverage **[VERIFIED]**: employees who are Malaysian citizens, aged 15-64. Employers, own-account workers, unpaid family workers, domestic workers and casual workers are excluded. Wages exclude bonuses, gratuities, family allowances and employer social security payments.
+
+Category structure **[VERIFIED]**:
+- Skill is a roll-up of occupation: skilled = MASCO groups 1-3, semi-skilled = groups 4-8, low-skilled = group 9.
+- Sector is a roll-up of industry: agriculture, mining, manufacturing, construction, services (MSIC sections D, E, G-U).
+- There is no occupation-by-industry cross-table, so the four wage tables are parallel views of the same workers, not independent data.
+
+---
+
+## 2. Decisions log
+
+### 2.1 Decided
+
+| # | Decision | Notes |
+|---|---|---|
+| D1 | The question is framed as a claim to be tested, with sub-claims and pre-set support/refute rules | Section 3 |
+| D2 | OpenDOSM tables are the analytical core. JobStreet is cleaned first and joined back later as supporting evidence | In the submitted records JobStreet is still listed as primary. Keep the lecturer informed of the role split |
+| D3 | The monthly outcome comes from `lfs_month`. Annual wages are carried across the 12 months of a year as context, flagged as carried forward | Never forward-fill 2026 |
+| D4 | Task 4 is a counterfactual employment projection: train on data up to late 2022, project forward, compare with actuals | Section 10 |
+| D5 | The wage tables are combined in a **stacked long** table with a `dimension` column | Section 6.5 |
+| D6 | Unemployment rate is one panel among several, not the focus | |
+
+### 2.2 Open (resolve early)
+
+| # | Question | Default if undecided | Resolve by |
+|---|---|---|---|
+| O1 | Non-Malaysian JobStreet postings: drop or convert currency | Drop as out-of-scope if they are a small share; convert only if large | After profiling (A1) |
+| O2 | JobStreet analysis window (by monthly posting counts) | Months with at least a minimum count that we set after profiling | After A1 |
+| O3 | Which occupation groups count as "AI-exposed" | Set from a cited source plus one alternative split for sensitivity | Before any wage chart |
+| O4 | Cut date for the "AI era" | 30 Nov 2022 (public release of ChatGPT), so the test period starts Dec 2022 | Before modelling |
+| O5 | How COVID months are handled in the training window | Keep and flag; run the model with and without as a sensitivity check | At modelling |
+| O6 | Real vs nominal wages (needs a CPI table) | Nominal first. Real wages only if CPI is found and verified **[TO VERIFY]** | After the DOSM load |
+| O7 | Dimension used for the main wage analysis | Industry (960 rows, linkable to JobStreet categories) plus occupation | After the JobStreet crosswalk draft |
+
+---
+
+## 3. Hypotheses to register BEFORE looking at charts
+
+Create a notebook cell near the top titled "Pre-registered hypotheses", and keep a copy in the report appendix. Fill the support/refute criteria **before** plotting.
+
+| ID | Sub-claim | Data | Counts as support | Counts as refutation |
+|---|---|---|---|---|
+| H1 | Fewer people are employed than the pre-AI trend implies | `lf_employed` (2010+), `employed_employee` (2016+) | Actual falls below the projection range after Dec 2022 | Actual stays inside the range or above |
+| H2 | Exposed occupations shrink more than others | `recipients` by occupation and industry (annual) | Headcount falls in exposed groups while others hold or grow | No difference, or exposed groups grow as fast |
+| H3 | Pay is cut in exposed groups | `wages_median`, `wages_mean` by occupation and industry; CPI if available | Real wages fall in exposed groups relative to the rest | Wages rise, or rise at a similar pace to other groups |
+| H4 | Unemployment is rising | `u_rate`, optionally the youth series | A persistent post-2022 rise beyond the earlier pattern | Flat or falling |
+| H5 | AI-skill demand is growing and pays differently | JobStreet AI flags, monthly counts, salary | Rising AI share of postings, and a pay gap within the same category | Flat share, or no pay gap |
+
+Rules we commit to:
+1. Write the criteria in plain words before plotting.
+2. Report results for every hypothesis, including the ones that go against our expectations.
+3. Run each key comparison with at least one alternative setting (alternative exposure split, with and without COVID) and report whether the verdict changes.
+4. Verdict scale: Supported / Not supported / Inconclusive. "Inconclusive" is a valid answer.
+
+---
+
+## 4. Rubric map (what earns marks and where it lives)
+
+| Rubric item | Marks | Where it lives in this plan | Evidence to show |
+|---|---|---|---|
+| 1 Problem and data understanding | 10 | Partner (questions, attribute table, quality report); your count outputs | Stakeholder, 3-5 questions, attribute table with % missing, quality problems with counts |
+| 2.1 Cleaning and filling | 10 | Phases A and B | Before/after counts for each problem, method justified per attribute |
+| 2.2 Transformation | 5 | Phases A, B, C | Types, derived attributes, encoding, scaling, binning |
+| 2.3 Filtering | 7 | Phases A, B, D | Row and attribute rules, removal table |
+| 2.4 PCA | 10 | Phase D | Scree, cumulative variance, chosen k, loadings in plain words, honest conclusion |
+| 3 Descriptive analytics | 15 | Phase E | Uni-, bi- and multivariate, trends, each question answered with a number and a chart |
+| 4 Modelling | 12 | Phase F | Baseline vs model, MAE/MAPE, range, one limitation |
+| 5 Dashboard and story | 18 | Partner, with your exports | Headline, KPIs, 4+ charts, filter, predictive panel, action |
+| 6 Report and reproducibility | 7 | Whole notebook | Runs top to bottom without errors |
+| 7 Demonstration | 6 | Both | Both present, run live, within 10 minutes |
+| Bonus | +3 / +2 | Phase C (integration), optional k-means | Documented integration problems; clustering |
+
+Bonus note: DOSM-to-DOSM joins may not read as "two sources". The genuine cross-source integration is JobStreet to DOSM, so the crosswalk, key mismatches and unmatched rows must be documented thoroughly (Phase G).
+
+---
+
+## 5. Notebook architecture (Colab)
+
+### 5.1 Section layout (one heading per rubric item)
+
+0. Setup and configuration
+1. Hypotheses (pre-registered)
+2. Load raw data
+3. Task 1 support: profiling and data quality counts
+4. Task 2.1 Cleaning, JobStreet (Phase A)
+5. Task 2.1 Cleaning, DOSM, plus reconciliation (Phase B)
+6. Task 2.2 Transformation
+7. Task 2.3 Filtering (with removal table)
+8. Integration (Phase C)
+9. Task 2.4 PCA (Phase D)
+10. Task 3 Descriptive analytics (Phase E)
+11. Task 4 Model (Phase F)
+12. JobStreet supporting integration (Phase G)
+13. Exports for the dashboard
+14. Pre-processing summary table (raw -> cleaned -> transformed -> filtered -> reduced)
+
+### 5.2 Conventions
+
+- **Run top to bottom.** A marker is deducted if the notebook fails. Test with "Restart session and run all" before every milestone.
+- **No manual uploads.** Load all data by URL in the first cells. Pin library versions in a requirements cell.
+- **Keep an untouched raw copy** of each dataset in memory, and never edit it in place.
+- **Pipeline log table.** After every cleaning step, append a row: step name, rows before, rows after, rows removed, columns before, columns after, reason. This becomes the removal table (2.3) and the summary table (2.5), and gives you the before/after evidence for 2.1.
+- **Random seeds** set once in the setup cell.
+- **Configuration cell** holds every threshold (missing-value limit, variance threshold, correlation limit, outlier multiplier, AI-era cut date, tolerance for reconciliation) so they are visible and changeable in one place.
+- **Markdown cell after every step** with a one or two sentence justification (the brief requires each step to be justified).
+- **Save intermediate outputs** to Drive in clearly named files, but never depend on them to run the notebook from scratch.
+- **Memory.** The JobStreet file is about 123 MB with a long text column. Check RAM use after loading, and drop the description text once features are derived.
+- **AI-use log.** Keep a running list of where AI tools helped (what, why, how you verified). The brief requires this declaration in the report appendix.
+
+---
+
+## 6. PHASE A: JobStreet pre-processing
+
+**Output of Phase A:** a clean postings table plus a monthly summary table keyed for the later join (A13).
+
+### A0. Load and freeze
+- Load the CSV directly from the Hugging Face path. Save a raw copy.
+- Record shape, column dtypes and memory use. Expected: 59,306 rows, 11 columns **[VERIFIED]**: `job_id, job_title, company, descriptions, location, category, subcategory, role, type, salary, listingDate`.
+
+### A1. Profile (feeds the partner's quality report)
+Produce and save these tables:
+- Nulls and percent missing per column.
+- Distinct counts: location (204 expected), category (30), subcategory (305), type (4) **[VERIFIED from the dataset page]**.
+- Postings per month in the raw `listingDate`. **[ASSUMPTION to test]** Postings are probably concentrated in recent months with a thin 2023 tail, since live ads expire. Count it.
+- Salary **pattern census**: replace every digit with a placeholder and count the resulting shapes. This reveals every format before any parser is written.
+- Count of "$" salaries, "RM" salaries, "MYR" salaries, other currencies, and null salaries.
+- Count of postings whose company name contains a Singapore-style suffix ("Pte Ltd") versus Malaysian suffixes ("Sdn Bhd", "Bhd").
+- Count of descriptions containing email-like or phone-like text (privacy check).
+- Duplicate counts (see A2).
+
+Decision gates after A1: O1 (non-Malaysian postings) and O2 (analysis window).
+
+### A2. Duplicates
+1. **Exact duplicate rows:** count and drop.
+2. **Same `job_id` repeated:** count. Keep one copy (rule: the latest `listingDate`).
+3. **Near-duplicates under different IDs:** same title, company and description (reposts). Count them. Decide the rule (keep the earliest listing to measure first-seen demand, or the latest). Document which and why.
+4. Check `job_id` for nulls and for leading-zero or type issues (read as string).
+
+Log counts at each sub-step.
+
+### A3. Timestamps and timezone
+- `listingDate` has a "Z" suffix, so it is UTC **[VERIFIED from your sample]**. Parse it as UTC, then convert to Malaysia time (UTC+8, no daylight saving).
+- Derive `listing_date_my`, `year`, `month`, `month_start` (first day of month, matching how DOSM stores monthly dates), `week_start`.
+- **Why it matters:** a posting at 17:00 UTC on the 31st becomes the 1st of the next month in Malaysia and moves between monthly counts. Report how many postings change month because of the conversion.
+- Check unparseable dates and dates outside the stated 23 Mar 2023 - 19 Jun 2024 range.
+- Mark the first and last months as partial (23 Mar 2023 start, 19 Jun 2024 end) and flag them.
+
+### A4. Country detection (before touching salary)
+The first sample row is a "$" salary from a "Singapore Pte Ltd" company with a Kuala Lumpur location **[VERIFIED]**, so `location` cannot be trusted to identify the country.
+- Build `country_guess` from several signals: currency symbol/code in salary, company suffix, any Singapore place names in `location`.
+- Where signals conflict, label it "uncertain" and count it.
+- Decision O1: if non-Malaysian postings are a small share, drop them as out-of-scope (row-filtering rule for 2.3, with the count). If the share is large, convert salaries using a documented exchange rate (Bank Negara Malaysia monthly average **[TO VERIFY source and table]**), and keep a currency column.
+- Never convert "$" to RM blindly.
+
+### A5. Salary parsing
+Work from the pattern census in A1, not from guesses.
+1. Normalise the text: strip spaces, unify dashes (the sample uses an en dash), remove thousands separators.
+2. Extract `salary_currency` (RM / MYR / SGD / other), `salary_min`, `salary_max`, and `salary_period` (month / year / day / hour / week, whichever exist).
+3. Single-value postings: `min = max`. "Up to X" or "From X": keep as min-only or max-only and flag.
+4. Validate: `min <= max`; no negative or zero values; unparseable strings counted separately (not silently turned into nulls).
+5. `salary_mid = (min + max) / 2`.
+6. Keep the original string in a column for audit.
+
+### A6. Pay period to monthly
+- Convert every salary to a **monthly** figure. Document each assumption: working hours per day and working days per month for hourly/daily pay, divide by 12 for yearly, and the weeks-to-month factor for weekly pay **[ASSUMPTION; choose standard values and state the source]**.
+- Keep `salary_period_original`.
+- Run a quick sensitivity check on the assumption (for example, change days per month and see whether medians move meaningfully).
+- If hourly and daily postings are very few, excluding them is simpler and more honest than converting.
+
+### A7. Salary outliers and plausibility
+- Compute the 1.5 x IQR rule on **log monthly salary**, by country/currency group.
+- Review the extremes by hand. Decide error (fix or remove) versus real high pay (keep) and write the reason (a yearly figure mislabelled as monthly is an error; a senior executive role may be real).
+- Plausibility floor: compare against the legal minimum wage in force at the posting date **[TO VERIFY the amount and effective dates before using]**.
+- Salary missingness: do **not** impute. Non-disclosure is informative. Analyse disclosed salaries only and state the selection bias in the limitations.
+
+### A8. Text and categorical cleaning
+- `role`, `type`, `category`, `subcategory`: trim whitespace, normalise case, fix inconsistent labels, count nulls.
+- Check that `category` and `subcategory` are consistent (a subcategory should belong to one category).
+- Check `job_title` for noise (for example, long promotional text in titles, as in the first sample row).
+- `descriptions`: strip HTML, collapse whitespace.
+
+### A9. Privacy scrub
+- The brief bans personal identifiers. Remove email-like and phone-like strings from the descriptions (or drop the description text after deriving features).
+- Company names are acceptable; look for personal recruiter names in titles or descriptions.
+- Do not upload raw text to public dashboards.
+
+### A10. AI flags (feature derivation)
+Create two separate flags so the analysis can distinguish "AI is the job" from "AI is a tool mentioned":
+- `ai_title`: the job title signals an AI-focused role.
+- `ai_mention`: the description mentions AI-related terms.
+
+Keyword approach:
+- Use **word-boundary** matching so "AI" does not match inside other words or company names (for example insurers with "AI" in their name).
+- Standalone "AI" matched **case-sensitively** as an uppercase token only.
+- Candidate terms **[ASSUMPTION; refine after reading matches]**: artificial intelligence, machine learning, deep learning, generative AI, GenAI, LLM, large language model, ChatGPT, NLP, natural language processing, computer vision, neural network, prompt engineering.
+- Ambiguous terms (for example "copilot", "automation") go in a separate "broad" tier, reported separately, never mixed into the strict flag.
+- **Validate:** manually read about 100 matched postings and about 100 unmatched postings. Report an estimated precision and a rough miss rate. Put this in the report.
+- Optional: `ai_mention_count` (number of distinct AI terms matched).
+
+### A11. Location roll-up
+- Priority is low for the claim test, since the chosen DOSM tables have no state dimension. Do it for descriptive charts and the dashboard filter.
+- Build a **hand-made lookup** (about 204 values) from raw `location` to state, with a `location_level` column (state / district / neighbourhood). Do not guess from free text at run time.
+- Count how many raw values map cleanly, how many are ambiguous, and how many are non-Malaysian.
+
+### A12. Row and attribute filtering for JobStreet
+Row rules (each with a count in the removal table):
+- Duplicates (A2).
+- Out-of-scope country (A4, if O1 says drop).
+- Unusable dates or outside the chosen analysis window (O2).
+- Invalid salaries are **not** removed from the table; they are set to missing with a flag, so non-salary analyses keep those rows.
+
+Attribute rules:
+- Drop identifiers from analysis tables (`job_id` after dedup, free-text title/company if not needed).
+- Variance threshold and missing-value threshold (state the threshold, for example drop attributes missing more than a stated percentage **[ASSUMPTION; set in the configuration cell]**).
+- Correlation filter for numeric derived columns (|r| > 0.9: keep one of each pair).
+
+Record every removal in the removal table with its reason.
+
+### A13. JobStreet monthly summary (the later join table)
+Define now what the join needs. One row per month (and optionally per mapped category):
+- `month_start` (Malaysian time)
+- mapped industry/occupation group (from the crosswalk, Phase G)
+- number of postings
+- `ai_title` count and share, `ai_mention` count and share
+- median monthly salary (MYR, disclosed only), disclosed-salary count, and the AI versus non-AI median within the same category
+- flag for partial months
+
+Keep it as a **separate supporting table**. Do not left-join it onto a 2010-2026 monthly table: only about 16 months would have values and the rest would be empty.
+
+---
+
+## 7. PHASE B: OpenDOSM pre-processing
+
+### B0. Load and freeze
+Load the six parquet files by URL (`storage.dosm.gov.my/labour/...`). Keep raw copies. Parse `date` columns. Record shape, dtypes, date ranges.
+
+Expected shapes from your table: `lfs_month` 201 x 8, `lfs_month_status` 258 x 7, wages tables 480 / 192 / 288 / 960 rows x 6.
+
+### B1. Profile
+- Nulls per column; duplicate (date, category, sex) keys; date gaps in the monthly series (are all 201 months present?).
+- Category values per wage table (occupation 9 groups plus overall; skill 3 plus overall; sector 5 plus overall; industry sections plus overall) **[TO VERIFY exact counts]**.
+- Value ranges and any zeros or suppressed cells.
+
+### B2. Structural traps and how to handle each
+| Trap | Handling |
+|---|---|
+| `lfs_month_status` has two rows per month (`persons` and `share`) | Separate into two tables or pivot wide with clear prefixes; never join before separating |
+| Annual wage dates use YYYY-01-01 and the monthly dates use first-of-month | Create a `year` key and join on year, not on `date` |
+| Joining four wage tables on date gives a cartesian product | Stack them in long format (B5) |
+| Wages `overall` rows and `both` rows are totals | Keep for checksums; filter out for mining (B7) |
+| 2025 census-base break in LFS **[VERIFIED]** | Add `census_base` flag (2010 base before 2025, 2020 base from 2025) |
+| Status table starts in 2016 | Structural missingness for 2010-2015: do not impute |
+| Wages stop at 2025, LFS runs to Sep 2026 | 2026 wage fields stay empty and flagged; do not forward-fill |
+
+### B3. Reconciliation checks (a report table: check, expected relation, tolerance, result)
+Rounding tolerance **[VERIFIED caveat from DOSM]**: one-decimal rounding, so allow about 0.05 per rounded component.
+
+LFS identities (all hold in your Jan 2024 sample **[VERIFIED by hand]**):
+1. `lf` = `lf_employed` + `lf_unemployed`
+2. `u_rate` = `lf_unemployed` / `lf` (x 100)
+3. `p_rate` = `lf` / (`lf` + `lf_outside`) (x 100)
+4. `ep_ratio` = `lf_employed` / (`lf` + `lf_outside`) (x 100)
+5. `employed` (status table) = `lf_employed` (main table)
+6. employers + employees + own-account + unpaid family = `employed` (persons rows)
+7. Share rows sum to about 100 and match persons / employed
+
+Wage checks, for each year and sex:
+8. Sum of category recipients = `overall` recipients, within rounding. Missing categories or suppressed cells explain real gaps.
+9. Male + female = both.
+10. `overall` identical in all four wage tables **[VERIFIED for 2024 in your sample]**: 10,238.4 recipients, RM 2,793 median, RM 3,652 mean.
+11. Recipient-weighted average of category **means** is about the `overall` mean. **Never do this for medians**; medians cannot be combined across groups.
+12. Skill roll-up: skilled = occupation groups 1-3 and so on. Sector roll-up: matches industry sections.
+
+Cross-source coverage (not an error):
+13. Wage `recipients` versus LFS `employed_employee`: January 2024 example 10,238.4k versus 12,231.9k, a gap of about 2.0 million (about 16%). **Expected**, because the wage tables cover citizens aged 15-64 only and exclude casual and domestic workers, and the two surveys have different reference periods. Compare the **annual average** of the monthly LFS figure with the annual wage figure. Keep the ratio as a derived attribute (`wage_coverage_ratio`). Do not "fix" it. Whether LFS employees are citizens only is **[TO VERIFY in the LFS technical notes]**.
+
+### B4. Mismatch classification
+| Type | Example | Action |
+|---|---|---|
+| Rounding | Sum off by up to the tolerance | Keep, document |
+| Definition or coverage | Wages vs LFS | Keep both, derive coverage ratio |
+| Real inconsistency | Beyond tolerance within the same definition | Investigate (missing category, duplicate, wrong key); fix or flag |
+| Trend break | 2025 census base | Flag |
+
+### B5. Stack the wage tables (long format)
+1. In each table, rename the category column to `category` and add `dimension` (occupation / skill / sector / industry).
+2. Stack the four: 480 + 192 + 288 + 960 = **1,920 rows**.
+3. Standardise labels (lowercase, trim), confirm there are no key duplicates.
+4. Add `year` (from `date`).
+5. Add `category_level` (overall / group).
+6. Add an ordinal `skill_rank` for the skill dimension (low < semi < skilled) for later encoding.
+
+Warning to repeat in the report: the four dimensions slice the same workers. **Never add numbers across dimensions.** Analyse one dimension at a time and use the others as validation.
+
+### B6. Outliers in DOSM data
+- Apply the 1.5 x IQR rule or z-scores to wages and recipients **within each dimension and sex**, not across the pooled data.
+- COVID-period (about 2020-2021) extremes in unemployment and employment are **real**: keep them, flag them, and say why.
+- The 2025 break may create an artificial level change: flag, don't delete.
+
+### B7. DOSM row and attribute filtering
+Rows:
+- Drop `overall` rows (totals) and `sex = both` (equals male + female) from mining tables. Keep them in a separate checksum table.
+- Drop duplicate keys if any.
+
+Attributes:
+- Drop near-constant columns (variance threshold), and one of each highly correlated pair (|r| > 0.9). Expect `lf`, `lf_employed`, `lf_unemployed`, `lf_outside` and the status levels to be strongly correlated.
+- Record all removals in the removal table.
+
+---
+
+## 8. PHASE C: Integration
+
+### C1. Monthly spine
+Build a calendar table from Jan 2010 to Sep 2026 with `month_start`, `year`, `quarter`, `month`, `census_base`, `era`.
+
+Era definitions **[ASSUMPTION; set exact boundaries after looking at the series]**:
+- pre-COVID (up to Feb 2020)
+- COVID (from about Mar 2020 to about end 2021)
+- recovery (2022 up to Nov 2022)
+- AI era (Dec 2022 onwards)
+
+### C2. Build the monthly integrated table
+1. Start with `lfs_month` (201 rows).
+2. Left-join the status table (persons rows pivoted to wide columns, share rows separately or dropped) on `month_start`. Rows before 2016 stay empty in status columns.
+3. Derive: `employee_share` = `employed_employee` / `employed`, `own_account_share`, `employer_share`, month-on-month and year-on-year changes (lagged only).
+4. Attach annual wage context by `year`: overall median and mean wage, overall recipients, and a spread measure across industries or occupations. Add `wage_year` and `wage_is_carried_forward`.
+5. 2026 months: wage fields remain empty and flagged.
+
+### C3. Integration integrity checks
+- Row count unchanged after each join (no row explosion).
+- Join key coverage: how many months matched, how many unmatched.
+- Spot checks: choose three months and trace values back to the raw tables.
+- Confirm every wage value repeated across a year is identical.
+
+### C4. Wage long table with LFS context
+Join annual LFS context (annual averages of unemployment rate, participation, employment, employee share) onto the stacked long wage table by `year`. This table supports the cross-sectional H2 and H3 charts.
+
+Derived columns: `share_of_recipients` (category recipients / overall recipients within dimension, year and sex), `wage_relative_to_overall`, `wage_yoy_growth`, `recipients_yoy_growth`, `exposure_group` (from O3).
+
+### C5. Integration problems log (for the report and the bonus)
+Record each problem, count, and how it was resolved: date-granularity mismatch, persons/share duplication, cartesian product risk, structural missingness before 2016, no wages for 2026, census-base break, coverage mismatch, rounding.
+
+---
+
+## 9. PHASE D: Transformation, filtering and PCA
+
+### D1. Transformation (2.2)
+- Convert types (dates, categoricals, numerics).
+- Derived attributes (listed in C2, C4, A3, A5, A10).
+- **Encoding:** one-hot for nominal (`dimension`, `category`, `sex`, `era`); ordinal encoding for `skill_rank`.
+- **Scaling:** standardise (z-score) numerics before PCA and distance-based steps; min-max only where bounded values are needed for charts. Fit scalers on training data only if used in modelling.
+- **Discretisation:** at least one attribute into bins, for example unemployment rate into low / medium / high, monthly salary into bands, wage-relative-to-overall into below / near / above.
+
+### D2. Attribute filtering recap (2.3)
+Apply thresholds from the configuration cell: missing-value limit, variance threshold, |r| > 0.9. Report the removal table with the reason for each removal.
+
+### D3. PCA (2.4)
+**Input table (recommended):** the monthly integrated table from 2016 onward (about 129 rows), numeric columns only after filtering. This matches the monthly focus. Optionally run a second PCA on the wage long table.
+
+Steps:
+1. Standardise the numerics, then fit PCA.
+2. Scree plot and cumulative explained variance.
+3. Choose k (for example at least 80% cumulative variance or the elbow). Justify it.
+4. Read the loadings of PC1 and PC2 and say in plain words what each means.
+5. Plot records on PC1 versus PC2, coloured by a categorical attribute (`era` is the natural choice; `census_base` or `year` also work). Comment on clusters and outliers (COVID months will likely stand out).
+6. Conclude honestly: is PCA useful here?
+
+Things to expect and say plainly **[ASSUMPTION; confirm in the output]**:
+- Level variables (labour force, employed, and so on) trend with population growth, so PC1 may mostly represent time/size. If so, say so.
+- Because many columns are nearly duplicates (identities in B3), the dimensionality is low and PCA mainly confirms redundancy.
+- What is gained: compression and a view of structure. What is lost: explainability, which is why the descriptive analysis uses the cleaned data and not the components.
+- Optional (rubric): train the same model on PCA components and compare.
+
+---
+
+## 10. PHASE E: Descriptive analytics and charts
+
+Use cleaned data, not PCA components.
+
+### E1. Univariate
+- Summary statistics and five-number summaries for each numeric attribute.
+- Histograms and box plots, with comments on skewness (salary is usually right-skewed; use log scales where justified).
+- Frequency tables for categorical attributes (era, dimension, category, JobStreet category, type).
+
+### E2. Bivariate and multivariate
+- Cross-tabs: JobStreet category by AI flag; era by month counts.
+- Group comparisons: median wage by occupation group and exposure group; recipients by industry.
+- Correlation heatmap on the filtered numerics.
+- Scatter plots (for example employee share versus unemployment rate, coloured by era).
+
+### E3. Trends
+- Monthly lines for employment, unemployment rate, participation, employee share (2010/2016 to 2026), with shaded bands for COVID and the AI-era start, and a marker for the 2025 census-base change.
+- Seasonality: monthly pattern (month-of-year box plot or heatmap).
+- Annual wage lines by occupation and industry, indexed to a base year so groups are comparable, with exposed versus other groups highlighted.
+- Headcount (`recipients`) indexed to a base year by occupation group.
+
+### E4. Charts mapped to hypotheses
+| Hypothesis | Chart | Chart-type reasoning |
+|---|---|---|
+| H1 | Line: actual employment versus projection with range | Time trend with uncertainty |
+| H2 | Indexed lines or small multiples of recipients by occupation group | Compare changes over time across groups |
+| H3 | Indexed wage lines, exposed versus rest; bar of change since a base year | Relative change, not levels |
+| H4 | Line of unemployment rate with era bands | Trend plus context |
+| H5 | Line of AI-title and AI-mention share by month; box plot of salary by AI flag within category | Trend and distribution comparison |
+
+Each business question from the partner needs at least one number and one chart, written as one manager-friendly sentence.
+
+### E5. Optional bonus
+k-means clustering of months (on standardised rates and shares) or of occupation groups, described in plain words. Only if time allows.
+
+---
+
+## 11. PHASE F: Counterfactual employment projection (Task 4, Option B)
+
+### F1. Design
+- **Target:** monthly `lf_employed`, 2010 - Sep 2026. Optional robustness run on `ep_ratio`, which is a ratio and is likely less sensitive to the population base change; check this by inspecting the series around January 2025 **[TO VERIFY]**.
+- **Training window:** Jan 2010 up to Nov 2022.
+- **Test window:** Dec 2022 - Sep 2026 = 46 months, about 23% of 201. This is close to the brief's 20% hold-out rule; state the small deviation and why (the cut is set by the question, not by convenience).
+- **Baselines:** (a) last observed value carried forward; (b) same month last year. Report both.
+- **Method:** Holt-Winters (exponential smoothing with trend and seasonality). A simple linear trend plus monthly effects is an acceptable alternative.
+- **Metrics:** MAE and MAPE on the test months. Also report the share of actual values that fall inside the projection range.
+- **Projection range:** state how the lower and upper bounds are built (model-based interval or residual-based). Plot actual, projection and range together.
+- **Extra projection:** project the next 3-6 months beyond Sep 2026 with a range.
+
+### F2. Caveats to test and report
+- **COVID in training:** run with and without the COVID months (O5). Does the verdict change?
+- **Census break in test window:** evaluate separately before and after January 2025. If the level shifts at the break, say the model cannot tell a base change from a real change.
+- **Pre-AI trend may not hold regardless:** the end of a recovery, population growth and policy changes all bend trends.
+- **Interpretation rule (from section 3):** inside the range supports "not supported"; below the range is "consistent with the claim, not proof".
+- **No leakage:** the model uses only past values; wage columns are not used as predictors.
+
+### F3. Wage counterfactual (descriptive, not a model)
+Fit a simple linear trend on 2010-2022 annual values for each occupation or industry group, project 2023-2025, and compare with actuals. With about 13 training points this is a chart, not a model. State that.
+
+### F4. Plain-language results to write
+1. What the model predicts.
+2. How much better it is than the baseline (be honest if the margin is small; rates and employment move slowly, so the baseline is hard to beat).
+3. One limitation (for example: national aggregate, trend break, small data).
+
+---
+
+## 12. PHASE G: Supporting integration with JobStreet
+
+### G1. Crosswalk (the core integration problem)
+- Map JobStreet `category` (30 values) to MSIC industry sections and/or MASCO occupation groups. Build it by hand, and record for each mapping a confidence level (clear / approximate / none).
+- Check the MSIC lookup on OpenDOSM (`msic` table) **[TO VERIFY columns]** and the MASCO group names in the wage occupation table.
+- Count postings with no mapping and decide how to treat them.
+- Save the crosswalk as a CSV deliverable.
+
+### G2. Time key
+Join on `month_start` in Malaysian time. Annual wage context joins on `year`. JobStreet covers only the overlap window, so joins are restricted to those months.
+
+### G3. What the join is allowed to say
+- Demand: AI-title and AI-mention shares by month and by mapped industry (H5).
+- Pay: the asking-salary gap between AI and non-AI postings within the same category.
+- Compare asking pay with DOSM wages **only as a rough context**. Asking ranges and surveyed realised wages differ (bonuses excluded, citizens only, midpoint of a range versus actual pay).
+- It cannot say anything about job losses or pay cuts, because there is no earlier baseline.
+
+### G4. Integration log
+Record unmatched categories, mapping assumptions, partial months, and any non-RM postings. This feeds the bonus section.
+
+---
+
+## 13. Handoffs to the partner
+
+### 13.1 What your notebook gives her for the data quality report (Task 1)
+A table of counts for every problem found: missing values per column, duplicates (exact, ID, near), inconsistent formats (salary patterns, locations, dates), invalid values (negative or reversed salary ranges), outliers (by rule), and the DOSM reconciliation results. Include counts, not adjectives.
+
+### 13.2 Attribute table inputs
+For each attribute: name, meaning (use the full names above), category (nominal / ordinal / interval / ratio), type (discrete / continuous), % missing. Suggested classifications to start from (she should check them):
+- `date`: interval; rates and shares: ratio, continuous; counts in '000: ratio, continuous; `sex`, `dimension`, `category`: nominal; `skill_rank`: ordinal; salary: ratio, continuous.
+
+### 13.3 Export files for Looker Studio
+Export plain CSVs (or load to Google Sheets) with stable column names:
+| File | Contents |
+|---|---|
+| `monthly_integrated.csv` | Monthly table (LFS, status, wage context, flags, era) |
+| `wages_long.csv` | Stacked wage table with exposure groups and derived columns |
+| `projection_output.csv` | Month, actual, projection, lower, upper, baseline, split (train/test) |
+| `model_metrics.csv` | MAE, MAPE, baseline metrics, range coverage |
+| `jobstreet_monthly_summary.csv` | Monthly (and category) AI shares, counts, medians |
+| `scorecard.csv` | Sub-claim, verdict, headline number, chart reference |
+| `reconciliation_report.csv` | The checks table from B3 |
+
+Dashboard requirements to remind the partner (from the brief): headline title stating the main finding; 3-4 KPI cards; at least 4 charts of different types; at least one working filter (for example date range, occupation group, sex, exposure group); a predictive panel with the actual-versus-projection chart and one model KPI (for example MAPE); one message per chart, honest axes, no 3D or clutter; a data story of about 150 words ending with an action.
+
+Privacy: use only de-identified public data; do not put raw JobStreet text on a public dashboard.
+
+### 13.4 Slides and demo
+Both members must present and be able to explain any code. Rehearse the live run: load, dashboard filter, model output. Keep to 10 minutes.
+
+---
+
+## 14. Timeline (relative, fill actual dates from the brief)
+
+| Week | Goal | Items |
+|---|---|---|
+| 1 | Approval and profiling | Data set approval message (roles of the datasets, row counts per source), hypotheses written, A0-A1 and B0-B1 profiling |
+| 2 | Cleaning (progress check) | A2-A12, B2-B7, pipeline log, data quality counts to partner |
+| 3 | Integration, PCA, first model | C, D3, F1 first run, dashboard sketch, optional consultation |
+| 4 | Final | Phases E, F, G complete, exports, dashboard, report, Turnitin, zip |
+| 5 | Demonstration | Rehearsed live run |
+
+Submission checklist:
+- [ ] Zip named `CSC4600_PA_<Matric1>_<Matric2>.zip`
+- [ ] Report PDF (maximum 12 pages excluding appendix, 11-pt) with the seven required sections, references, data story, and the contribution and AI-use declaration (1 page)
+- [ ] Notebook runs top to bottom with outputs visible
+- [ ] Raw and cleaned data (source link for files over 25 MB, such as the JobStreet file)
+- [ ] Dashboard file or public link plus a full-page screenshot in the report
+- [ ] Slides (PDF)
+- [ ] Turnitin: similarity and AI-writing both at or below 20%, first pages of both reports attached to the appendix. The AI check is allowed once, so finish revising your own writing before running it
+
+---
+
+## 15. Risks and mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Primary-dataset size (DOSM tables under 1,000 rows) | Possible mark loss on the data requirement | Lecturer ruling confirmed in writing; stacked wage table (1,920 rows) and JobStreet (59,306 rows) as backups |
+| JobStreet postings concentrated in a few months | Weak time-series evidence | Check in A1; define the window by counts; use it as supporting evidence only |
+| Mixed Singapore/Malaysia postings and currencies | Wrong salaries | Country detection (A4), drop or convert with a documented rate |
+| Naive baseline is hard to beat | Model looks weak | Report honestly; show the range-coverage result; state the limitation |
+| Census-base break in the test window | False departure from trend | Flag; evaluate before and after January 2025; run `ep_ratio` robustness |
+| Double counting across wage dimensions | Wrong totals | `dimension` column, never sum across it, analyse one dimension at a time |
+| Cherry-picking charts | Credibility | Pre-registered hypotheses and the scorecard |
+| Notebook fails on rerun | Lose up to 4 of 7 marks for component 6 | Restart-and-run-all before each milestone, no manual uploads |
+| Descriptions contain personal contacts | Privacy breach | Scrub or drop (A9) |
+| Over-claiming causation | Weak report | State "association and context, not proof" in conclusions |
+| AI-use declaration forgotten | Integrity issue | Keep the AI-use log from day one |
+
+---
+
+## 16. Appendix: key facts and checks from the sources
+
+### 16.1 Your January 2024 sample records: hand-checked identities
+- 16,229.4 (employed) + 559.9 (unemployed) = 16,789.3 (labour force)
+- 559.9 / 16,789.3 = 3.3% unemployment rate
+- 16,789.3 + 7,026.8 (outside labour force) = 23,816.1; 16,789.3 / 23,816.1 = 70.5% participation; 16,229.4 / 23,816.1 = 68.1% employment-population ratio
+- 535.5 + 12,231.9 + 3,010.0 + 452.0 = 16,229.4 (status components equal total employed)
+- The 2024 `overall` wage row is identical in all four wage tables: 10,238.4 recipients, RM 2,793 median, RM 3,652 mean
+- Date trap: annual wages for 2024 carry the date 2024-01-01, which equals the January 2024 monthly key
+
+### 16.2 Source caveats to quote or cite in the report
+- LFS: data before 2025 uses the 2010 Census population base and data from 2025 onwards uses the 2020 Census base, so a trend break may appear. Category sums may differ from totals because of independent rounding to one decimal place.
+- Wage surveys: monthly wage rate in the reference month from the principal job, covering employees aged 15-64 who are Malaysian citizens; excludes bonuses and several worker types.
+- OpenDOSM catalogue pages used: `lfs_month`, `lfs_month_status`, `wages_occupation`, `wages_skill`, `wages_sector`, `wages_industry`.
+- Other OpenDOSM tables seen in search results but **not checked**: `lfs_month_sa` (seasonally adjusted), `lfs_month_youth`, `lfs_qtr_state`, `lfs_district`.
+
+### 16.3 JobStreet sample observations
+- Salary strings seen: "$2,500 - $3,500 per month" and "RM 2,500 - RM 3,750 per month" (en dash separator).
+- First sample record: Singapore company, "$" salary, Kuala Lumpur location. This shows that `location` alone cannot identify the country.
+- `listingDate` is ISO text ending in "Z" (UTC).
+
+### 16.4 Glossary
+- **MASCO:** Malaysia Standard Classification of Occupations.
+- **MSIC:** Malaysia Standard Industrial Classification.
+- **LFS:** Labour Force Survey. **SWS:** Salaries and Wages Survey.
+- **Stacked long table:** several same-shaped tables placed on top of each other with a column recording where each row came from.
+- **Counterfactual projection:** a forecast of what would have happened if the earlier trend had continued, used as a benchmark for what actually happened.
+
+### 16.5 Suggested notebook and file names
+- `CSC4600_notebook.ipynb`
+- `crosswalk_jobstreet_category.csv`
+- `raw/` (source links only for large files) and `clean/` data folders
+- Export files listed in 13.3
+
+---
+
+*End of plan. Update the decisions log (section 2) as each open item is resolved.*
