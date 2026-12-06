@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 and B0-B5 are implemented; the Phase A pipeline and B0-B5 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 and B0-B6 are implemented; the Phase A pipeline and B0-B6 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -406,6 +406,8 @@ Warning to repeat in the report: the four dimensions slice the same workers. **N
 - Apply the 1.5 x IQR rule or z-scores to wages and recipients **within each dimension and sex**, not across the pooled data.
 - COVID-period (about 2020-2021) extremes in unemployment and employment are **real**: keep them, flag them, and say why.
 - The 2025 break may create an artificial level change: flag, don't delete.
+
+**B6 implementation log [VERIFIED]:** wage and recipient outlier flags use 1.5 x IQR within each dimension and sex; `overall` totals are excluded from peer bounds but remain in the data. The rule flags 188 wage rows for review, not removal. Monthly LFS values carry a Mar 2020-Dec 2021 COVID flag and a 2025 census-base flag. All 18 unemployment-count IQR outliers occur during the COVID period; employment has no IQR outliers, but its observed COVID-period range remains explicitly reported. Pandemic restrictions and resulting labour-market disruption explain why these observations are retained as real events, not treated as data errors. The full 1,920 wage rows and 201 LFS months remain unchanged.
 
 ### B7. DOSM row and attribute filtering
 Rows:
