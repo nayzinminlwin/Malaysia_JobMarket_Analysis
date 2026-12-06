@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A9 are implemented and execution-verified in `CSC4600_notebook.ipynb`. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A10 are implemented and the full notebook pipeline has been execution-verified; A10 manual-validation is pending. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -275,14 +275,18 @@ Work from the pattern census in A1, not from guesses.
 Create two separate flags so the analysis can distinguish "AI is the job" from "AI is a tool mentioned":
 - `ai_title`: the job title signals an AI-focused role.
 - `ai_mention`: the description mentions AI-related terms.
+- Add `ai_mention_count` for the number of distinct strict terms in a description. Keep broad terms in separate title/description flags and never include them in the strict flags.
 
 Keyword approach:
 - Use **word-boundary** matching so "AI" does not match inside other words or company names (for example insurers with "AI" in their name).
 - Standalone "AI" matched **case-sensitively** as an uppercase token only.
 - Candidate terms **[ASSUMPTION; refine after reading matches]**: artificial intelligence, machine learning, deep learning, generative AI, GenAI, LLM, large language model, ChatGPT, NLP, natural language processing, computer vision, neural network, prompt engineering.
+- Remove exact company-name matches from temporary description matching text before applying strict or broad terms; do not modify the cleaned working text. Match titles directly because they are the role signal.
 - Ambiguous terms (for example "copilot", "automation") go in a separate "broad" tier, reported separately, never mixed into the strict flag.
-- **Validate:** manually read about 100 matched postings and about 100 unmatched postings. Report an estimated precision and a rough miss rate. Put this in the report.
+- **Validate:** manually read a deterministic sample of up to 100 `ai_mention`-matched and 100 unmatched postings. The notebook prepares this sample in memory without displaying or saving its text by default. For local review, display it temporarily, label `manual_ai_relevant`, then clear the text output before saving or committing. Use the notebook helper to estimate precision and the population-weighted rough miss rate; report the reviewed sample sizes and results.
 - Optional: `ai_mention_count` (number of distinct AI terms matched).
+
+**A10 integration result [VERIFIED; MANUAL VALIDATION PENDING]:** executing the complete notebook pipeline on the source data retained 56,296 post-A2 rows and added all five AI flag/count columns without removing rows. Strict flags matched 88 titles (0.16%) and 979 descriptions (1.74%), with 83 postings matching both. Broad-term flags matched 191 titles and 2,205 descriptions. Exact company-name matches were removed from temporary description text for 5,015 rows; cleaned working text was unchanged. The deterministic manual-validation sample contains 100 strict matches and 100 non-matches; these counts do not measure keyword precision until reviewed.
 
 ### A11. Location roll-up
 - Priority is low for the claim test, since the chosen DOSM tables have no state dimension. Do it for descriptive charts and the dashboard filter.
