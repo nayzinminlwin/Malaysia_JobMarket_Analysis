@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A8 are implemented and execution-verified in `CSC4600_notebook.ipynb`; the A8 title sample remains a manual review aid. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A9 are implemented and execution-verified in `CSC4600_notebook.ipynb`. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -265,9 +265,11 @@ Work from the pattern census in A1, not from guesses.
 **A8 run result [VERIFIED]:** all 56,296 post-A2 postings remained, with the working table at 73 columns and no rows removed. The raw table was unchanged. Lowercasing changed 5,077 `role` values; its 1,838 nulls were preserved, while `type`, `category`, and `subcategory` had no case/whitespace variants to reconcile. The taxonomy audit found 14 subcategory labels shared across multiple categories (including broad labels such as `Other` and `Management`); source assignments were preserved rather than guessed. HTML tags were present in 3 titles and 61 descriptions; cleaning changed 444 titles and 56,174 descriptions, with no new blank or null text. The 20 longest cleaned titles were displayed for manual review (p95 length 58 characters, maximum 80); no semantic title edits or row removals were made automatically.
 
 ### A9. Privacy scrub
-- The brief bans personal identifiers. Remove email-like and phone-like strings from the descriptions (or drop the description text after deriving features).
-- Company names are acceptable; look for personal recruiter names in titles or descriptions.
-- Do not upload raw text to public dashboards.
+- The brief bans personal identifiers. Remove email-like and phone-like strings from `job_title` and `descriptions`, preserving clearly formatted dates and salary amounts that match the same numeric heuristic.
+- Redact personal names following explicit recruiter/contact/sign-off labels. Keep company names and report redaction counts only; do not display matched identifiers. This conservative pattern is not a general named-entity recognizer, so manually review the count and any remaining contact-like signals.
+- Preserve `jobstreet_raw` for local audit, but do not upload raw or unsanitized text to public dashboards. Keep the scrubbed working text for later text analysis.
+
+**A9 run result [VERIFIED]:** all 56,296 postings were retained, no columns were added or removed, and the raw table was unchanged. No email-like strings were found in titles or descriptions. The phone heuristic redacted 4 title and 1,993 description candidates; it preserved 1 title and 59 description date-like values plus 36 description salary-like values, which account for all 96 residual phone-pattern matches. Explicit recruiter/contact/sign-off name patterns produced 18 title and 472 description candidates; 10 and 436 respectively were redacted, while generic/non-person labels were preserved. No matched text was displayed, and no nulls or rows were introduced or removed.
 
 ### A10. AI flags (feature derivation)
 Create two separate flags so the analysis can distinguish "AI is the job" from "AI is a tool mentioned":
