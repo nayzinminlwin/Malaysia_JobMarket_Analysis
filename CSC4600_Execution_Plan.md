@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 and B0-B1 are implemented; the Phase A pipeline and B0-B1 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 and B0-B2 are implemented; the Phase A pipeline and B0-B2 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -353,6 +353,8 @@ Expected shapes from your table: `lfs_month` 201 x 8, `lfs_month_status` 258 x 7
 | 2025 census-base break in LFS **[VERIFIED]** | Add `census_base` flag (2010 base before 2025, 2020 base from 2025) |
 | Status table starts in 2016 | Structural missingness for 2010-2015: do not impute |
 | Wages stop at 2025, LFS runs to Sep 2026 | 2026 wage fields stay empty and flagged; do not forward-fill |
+
+**B2 implementation log [VERIFIED]:** the status table is split into separate `persons` and `shares` tables (129 rows each, Jan 2016-Sep 2026); no pre-2016 rows are padded or imputed. Integer `year` keys are added to the monthly and annual working copies, while the annual tables retain their original Jan 1 `date` values. The four wage dimensions remain separate and keep their `overall` and `both` total rows for B3 checks and B7 filtering. The LFS base flag marks 180 months through Dec 2024 as `2010_base` and 21 months from Jan 2025 as `2020_base`. Wage availability is true through 2025 and false for the nine 2026 months; no wage values are joined or forward-filled.
 
 ### B3. Reconciliation checks (a report table: check, expected relation, tolerance, result)
 Rounding tolerance **[VERIFIED caveat from DOSM]**: one-decimal rounding, so allow about 0.05 per rounded component.
