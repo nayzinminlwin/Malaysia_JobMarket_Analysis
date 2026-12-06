@@ -493,6 +493,8 @@ Steps:
 5. Plot records on PC1 versus PC2, coloured by a categorical attribute (`era` is the natural choice; `census_base` or `year` also work). Comment on clusters and outliers (COVID months will likely stand out).
 6. Conclude honestly: is PCA useful here?
 
+**D3 implementation log [VERIFIED]:** the notebook fits PCA on the 83 2016-Nov 2022 pre-AI training months in `d2_monthly_filtered`, transforms all 129 post-2016 observations, and reports a scree plot, cumulative explained variance, chosen k, PC1/PC2 loadings, era-coloured PC1-PC2 scores, and the largest PC1/PC2-distance observations. Across the 10 retained numeric features, k=3 is the first count to reach at least 80% cumulative variance and explains 90.074%. PC1 contrasts employment/employee-share structure (positive: employee share, outside labour force, employed employees) with employer, unpaid-family, and own-account shares (negative). PC2 contrasts wage dispersion and employer/own-account shares (positive) with employee share, unemployment, and unpaid-family share (negative). PCA retains no additional source rows and the filtered monthly data remains available alongside the components for interpretation.
+
 Things to expect and say plainly **[ASSUMPTION; confirm in the output]**:
 - Level variables (labour force, employed, and so on) trend with population growth, so PC1 may mostly represent time/size. If so, say so.
 - Because many columns are nearly duplicates (identities in B3), the dimensionality is low and PCA mainly confirms redundancy.
