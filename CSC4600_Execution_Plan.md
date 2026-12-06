@@ -442,13 +442,15 @@ Era definitions **[ASSUMPTION; set exact boundaries after looking at the series]
 4. Attach annual wage context by `year`: overall median and mean wage, overall recipients, and a spread measure across industries or occupations. Add `wage_year` and `wage_is_carried_forward`.
 5. 2026 months: wage fields remain empty and flagged.
 
-**C2 implementation log [FIXTURE-VERIFIED; full source-data run pending]:** `monthly_integrated` starts from `lfs_month`, adds C1 calendar metadata, left-joins B2 persons rows one-to-one, and attaches B5 all-sex overall industry wages plus the interquartile range of industry median wages by year. It derives the four employment-status shares, first differences and 12-month differences for the core LFS measures, and a carry-forward flag for annual wage context repeated outside January. Fixture validation preserved all 201 LFS rows, represented the 2016-onward status gap and unavailable 2026 wages as missing, and checked wage consistency and lagged changes. The active notebook editor buffer did not recognize the newly saved cell during this run, so execute the saved notebook top-to-bottom before treating source-data join counts as verified.
+**C2 implementation log [VERIFIED]:** `monthly_integrated` starts from the 201 `lfs_month` rows, adds C1 calendar metadata, left-joins B2 persons rows one-to-one, and attaches B5 all-sex overall industry wages plus the interquartile range of industry median wages by year. Every join preserves 201 rows: calendar metadata matches 201 months, employment-status persons match 129 (72 pre-2016 months remain missing), and annual wages match 192 (all nine 2026 months remain missing). The four employment-status shares and first/12-month differences for the core LFS measures are derived without filling lag gaps. Annual wage values are carried into 11 non-January months in each year from 2010 through 2025; 2026 has no carried values.
 
 ### C3. Integration integrity checks
 - Row count unchanged after each join (no row explosion).
 - Join key coverage: how many months matched, how many unmatched.
 - Spot checks: choose three months and trace values back to the raw tables.
 - Confirm every wage value repeated across a year is identical.
+
+**C3 implementation log [VERIFIED]:** the C1-C3 cells were executed against the current public OpenDOSM Parquet tables. All three join steps preserved 201 rows and their matched/unmatched counts sum to 201. The raw-table traces passed for 2016-01, 2020-03, and 2025-01, including LFS, status-person counts, overall wages, and the industry median-wage IQR. All 68 year-by-wage-field constancy checks passed; 2026 wage fields remain uniformly missing.
 
 ### C4. Wage long table with LFS context
 Join annual LFS context (annual averages of unemployment rate, participation, employment, employee share) onto the stacked long wage table by `year`. This table supports the cross-sectional H2 and H3 charts.
