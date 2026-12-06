@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 are implemented and the full notebook pipeline has been execution-verified against the source data; A10 manual-validation is pending. Local notebook execution and save for A13 are pending. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 and B0 are implemented; the Phase A pipeline and B0 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -333,6 +333,8 @@ Shares are proportions in [0, 1]. Keep these as **separate supporting tables**. 
 Load the six parquet files by URL (`storage.dosm.gov.my/labour/...`). Keep raw copies. Parse `date` columns. Record shape, dtypes, date ranges.
 
 Expected shapes from your table: `lfs_month` 201 x 8, `lfs_month_status` 258 x 7, wages tables 480 / 192 / 288 / 960 rows x 6.
+
+**B0 implementation log [VERIFIED]:** all six OpenDOSM tables load from their public Parquet URLs with the expected shapes: `lfs_month` 201 x 8, `lfs_month_status` 258 x 7, `wages_occupation` 480 x 6, `wages_skill` 192 x 6, `wages_sector` 288 x 6, and `wages_industry` 960 x 6. The notebook keeps untouched source DataFrames in `dosm_raw` and parses dates only in deep copies held in `dosm`; each has a `datetime64` date column. The date ranges are Jan 2010-Sep 2026 for `lfs_month`, Jan 2016-Sep 2026 for `lfs_month_status`, and 2010-2025 for all four wage tables. Shape, expected-shape match, date range, and per-column dtype reports are displayed by the executed B0 cell.
 
 ### B1. Profile
 - Nulls per column; duplicate (date, category, sex) keys; date gaps in the monthly series (are all 201 months present?).
