@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A7 are implemented in `CSC4600_notebook.ipynb`; Phase A8 is next. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A8 are implemented and execution-verified in `CSC4600_notebook.ipynb`; the A8 title sample remains a manual review aid. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -256,10 +256,13 @@ Work from the pattern census in A1, not from guesses.
 **A7 run result [VERIFIED]:** the primary Malaysia/MYR group contains 24,543 positive monthly midpoints. The 1.5 x IQR fences on natural-log salaries correspond to RM 1,394.27–RM 10,758.29/month; 773 low and 871 high postings were flagged (1,644 total). The median remains RM 3,750 with or without flagged records. Against the RM 1,500 benchmark, 784 midpoints and 716 upper bounds are below the benchmark; all 24,543 eligible postings are dated on or after 1 July 2023. The dataset does not identify employer size or all statutory coverage, so these are not findings of noncompliance. Manual review surfaced implausibly low strings (for example, RM 1/month and MYR 1–2) and high values, including some executive postings and some salaries with no explicit period. Since the strings do not establish intended units or whether a value is erroneous, all postings and original amounts remain unchanged; flags are review-only. Seven Thai-baht postings were classified and converted using the monthly BNM rates. No positive midpoint was non-positive or excluded from the log calculation.
 
 ### A8. Text and categorical cleaning
-- `role`, `type`, `category`, `subcategory`: trim whitespace, normalise case, fix inconsistent labels, count nulls.
-- Check that `category` and `subcategory` are consistent (a subcategory should belong to one category).
-- Check `job_title` for noise (for example, long promotional text in titles, as in the first sample row).
-- `descriptions`: strip HTML, collapse whitespace.
+- Preserve `jobstreet_raw`. In the working table, trim and collapse whitespace in `role`, `type`, `category`, and `subcategory`; normalize `role` to lowercase. For the other labels, reconcile only case/whitespace variants using the most frequent observed spelling. Do not invent semantic label mappings.
+- Count null and blank values. Audit subcategories that occur under multiple categories and report them for review; do not automatically reassign shared labels such as `Other` or `Management`.
+- Strip HTML and collapse whitespace in `job_title` and `descriptions`; decode HTML entities and ignore script/style content. Preserve nulls and do not remove postings.
+- Review the 20 longest cleaned titles for promotional or other noise. Mask email- and phone-like strings in the displayed title sample; review flags do not trigger automatic deletion.
+- Log the step and assert that row count, row order, identifiers, and the untouched raw table are unchanged.
+
+**A8 run result [VERIFIED]:** all 56,296 post-A2 postings remained, with the working table at 73 columns and no rows removed. The raw table was unchanged. Lowercasing changed 5,077 `role` values; its 1,838 nulls were preserved, while `type`, `category`, and `subcategory` had no case/whitespace variants to reconcile. The taxonomy audit found 14 subcategory labels shared across multiple categories (including broad labels such as `Other` and `Management`); source assignments were preserved rather than guessed. HTML tags were present in 3 titles and 61 descriptions; cleaning changed 444 titles and 56,174 descriptions, with no new blank or null text. The 20 longest cleaned titles were displayed for manual review (p95 length 58 characters, maximum 80); no semantic title edits or row removals were made automatically.
 
 ### A9. Privacy scrub
 - The brief bans personal identifiers. Remove email-like and phone-like strings from the descriptions (or drop the description text after deriving features).
