@@ -462,6 +462,8 @@ Derived columns: `share_of_recipients` (category recipients / overall recipients
 ### C5. Integration problems log (for the report and the bonus)
 Record each problem, count, and how it was resolved: date-granularity mismatch, persons/share duplication, cartesian product risk, structural missingness before 2016, no wages for 2026, census-base break, coverage mismatch, rounding.
 
+**C5 implementation log [VERIFIED]:** the report-ready `c5_integration_problems` table records eight issues from the current source tables: 176 monthly wage-context rows repeated from 16 annual years; 129 share rows kept out of the persons join; 129 potential extra rows (330 rather than 201) from an unsplit status join; 72 pre-2016 status gaps; nine 2026 wage gaps; 21 months on the 2020 census base; ten annual coverage comparisons with wage-recipient/LFS-employee ratios of 0.794-0.828; and 3,355 B3 comparisons within tolerance across 21 passing check groups. Each entry states its evidence and handling; missing periods and reconciliation residuals are not imputed or normalized away.
+
 ---
 
 ## 9. PHASE D: Transformation, filtering and PCA
