@@ -480,6 +480,8 @@ Record each problem, count, and how it was resolved: date-granularity mismatch, 
 ### D2. Attribute filtering recap (2.3)
 Apply thresholds from the configuration cell: missing-value limit, variance threshold, |r| > 0.9. Report the removal table with the reason for each removal.
 
+**D2 implementation log [VERIFIED]:** the notebook applies the configured 20% missing-value limit, zero-variance threshold, and 0.90 absolute-correlation threshold to the D1 monthly numeric and wage mining views. It preserves all 129 monthly rows and 1,152 wage mining rows, creates a report-ready `d2_removal_table` with attribute, reason, threshold, observed value and correlated partner, and appends D2 steps to `pipeline_log`. The original monthly and wage tables remain unchanged; downstream PCA uses `d2_monthly_filtered`.
+
 ### D3. PCA (2.4)
 **Input table (recommended):** the monthly integrated table from 2016 onward (about 129 rows), numeric columns only after filtering. This matches the monthly focus. Optionally run a second PCA on the wage long table.
 
