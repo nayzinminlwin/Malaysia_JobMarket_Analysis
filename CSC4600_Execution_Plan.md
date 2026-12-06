@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A3 are implemented in `CSC4600_notebook.ipynb`; Phase A4 is next. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A4 are implemented in `CSC4600_notebook.ipynb`; Phase A5 is next. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -213,6 +213,8 @@ The dataset is intended for Malaysian job postings, and the sampled records have
 - Flag and count conflicts (for example, Malaysian location with a Singapore company suffix or SGD/USD salary). Do not recast these as non-Malaysian postings solely because of the employer suffix or currency.
 - Exclude a posting from Malaysia-scope analyses only when its advertised work location is confirmed to be outside Malaysia. Keep non-MYR postings in non-salary analyses; exclude them from MYR salary comparisons unless a documented, date-appropriate conversion is verified.
 - Never convert "$" to RM blindly; first determine whether it means SGD, USD, or another currency.
+
+**A4 run result [VERIFIED]:** the post-A2 table retained all 55,868 postings. Its 204 distinct nonblank location values produced no recognized foreign-place matches; 55,681 were classified as within Malaysia scope and 187 `Others` values as unknown, with both groups retained. Salary denomination counts were 24,267 MYR, 2 explicit SGD, 398 ambiguous bare-dollar, and 31,201 unspecified; no currency conversion was applied. The Singapore-style `Pte Ltd` suffix appeared on 1,030 postings, including 1,028 with a recognized Malaysian location, and was not used to exclude rows. Only the 24,267 MYR postings are eligible for MYR salary comparisons.
 
 ### A5. Salary parsing
 Work from the pattern census in A1, not from guesses.
