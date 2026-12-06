@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A5.5 are implemented in `CSC4600_notebook.ipynb`; Phase A6 is next. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A6 are implemented in `CSC4600_notebook.ipynb`; Phase A7 is next. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -238,11 +238,12 @@ Work from the pattern census in A1, not from guesses.
 **A5.5 run result [VERIFIED]:** the BNM-sourced mirror provided 359 monthly observations (1997-01 through 2026-11) across 27 currency columns. All 55,868 postings were retained, the raw table was unchanged, and the working table grew from 42 to 51 columns. No posting lacked a usable month/rate, and no currency was unsupported. The FX status profile contains 24,267 explicit-MYR, 176 D11-assumed-MYR, 2 converted-foreign, 398 ambiguous-currency (left unconverted), and 31,025 missing-salary postings. The two SGD conversions used the Malaysia-local posting month: SGD 2,500–3,100 at 3.5126 in April 2024 became RM 8,781.50–10,889.06 (midpoint RM 9,835.28); SGD 5,700 at 3.4919 in May 2024 became RM 19,903.83. After-FX MYR eligibility is 24,445, versus 24,267 for the preserved explicit-MYR-only sensitivity. These are currency-eligibility counts; pay-period normalization remains for A6.
 
 ### A6. Pay period to monthly
-- Convert the A5.5 RM salary values to a **monthly** figure. Document each assumption: working hours per day and working days per month for hourly/daily pay, divide by 12 for yearly, and the weeks-to-month factor for weekly pay **[ASSUMPTION; choose standard values and state the source]**.
-- Keep `salary_period_original`.
-- Run a quick sensitivity check on the assumption (for example, change days per month and see whether medians move meaningfully).
-- If hourly and daily postings are very few, excluding them is simpler and more honest than converting.
-- **Decision required before A6:** 740 parsed postings have no explicit pay period. Decide whether to assume they are monthly or exclude them from monthly salary comparisons; do not infer a period silently.
+- Convert A5.5 MYR bounds to monthly values: month x 1; year / 12; week x 52 / 12; day x 22 workdays; hour x 8 hours/day x 22 workdays **[ASSUMPTION]**. The 8-hour, 5-day schedule (176 hours/month) is a standardized analysis convention, not a claim about each contract. For context, the Ministry of Human Resources describes the 45-hour normal workweek limit [here](https://jpp.mohr.gov.my/wp-content/uploads/2024/10/PELAKSANAAN-WAKTU-KERJA-45-JAM-SEMINGGU-DALAM-ASPEK-KEHARMONIAN-PERUSAHAAN.pdf).
+- Preserve `salary_period_original` and add a flag for assumed periods. **[USER DECISION]** Treat parsed salaries with no explicit period as monthly in the primary analysis; compare against a sensitivity excluding these postings.
+- The A5 profile contains only 35 hourly and 0 daily parsed postings. Keep their normalized values for audit, but exclude them from the primary comparison as rare periods; include them in sensitivities using both 22 and 20 workdays per month.
+- Limit salary comparison eligibility to rows with a valid monthly midpoint and eligible MYR currency; preserve the explicit-MYR-only sensitivity.
+
+**A6 run result [VERIFIED]:** all 55,868 rows were retained, the raw table was unchanged, and the working table grew from 51 to 64 columns. A6 flagged all 740 parsed postings with no explicit period as assumed-monthly. The period profile contains 23,878 monthly, 119 yearly, and 35 hourly parsed postings; no daily or weekly postings were observed. The primary comparison has 24,334 eligible monthly midpoints with a median of RM 3,750; excluding assumed-period postings leaves 23,602 with the same median. The explicit-MYR-only sensitivity has 24,230 eligible midpoints, also with a median of RM 3,750. Including the 35 hourly postings in the sensitivity gives 24,369 eligible midpoints under both 22-day and 20-day assumptions, with the median unchanged at RM 3,750.
 
 ### A7. Salary outliers and plausibility
 - Compute the 1.5 x IQR rule on **log monthly salary**, by country/currency group.
