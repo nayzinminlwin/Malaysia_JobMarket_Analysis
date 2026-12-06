@@ -76,14 +76,16 @@ Category structure **[VERIFIED]**:
 | D4 | Task 4 is a counterfactual employment projection: train on data up to late 2022, project forward, compare with actuals | Section 10 |
 | D5 | The wage tables are combined in a **stacked long** table with a `dimension` column | Section 6.5 |
 | D6 | Unemployment rate is one panel among several, not the focus | |
+| D7 | Treat JobStreet as a Malaysia-market dataset; salary currency and company suffix alone do not establish where the advertised job is located | Keep conflicting signals as flags; exclude only postings confirmed to target work outside Malaysia. Non-MYR salaries are not compared as MYR unless reliably converted |
+| D8 | Use a broad, task-exposure proxy for occupation groups, plus a narrower sensitivity split | For this split, AI means generative-AI task exposure, not every AI or automation technology. Main exposed proxy: managers, professionals, technicians, clerical support, service and sales, and elementary occupations. Comparator: agriculture, craft and related trades, and plant/machine operators. Narrow sensitivity: professionals, technicians, and clerical support versus the other groups. Neither group is labelled immune to AI |
 
-### 2.2 Open (resolve early)
+### 2.2 Remaining decisions (defaults accepted)
 
-| # | Question | Default if undecided | Resolve by |
+The defaults below are accepted. Set data-dependent thresholds at the stated profiling or modelling stage.
+
+| # | Question | Accepted default | Resolve by |
 |---|---|---|---|
-| O1 | Non-Malaysian JobStreet postings: drop or convert currency | Drop as out-of-scope if they are a small share; convert only if large | After profiling (A1) |
-| O2 | JobStreet analysis window (by monthly posting counts) | Months with at least a minimum count that we set after profiling | After A1 |
-| O3 | Which occupation groups count as "AI-exposed" | Set from a cited source plus one alternative split for sensitivity | Before any wage chart |
+| O2 | JobStreet analysis window (by monthly posting counts) | Use months meeting a minimum posting-count threshold, chosen after profiling | After A1 |
 | O4 | Cut date for the "AI era" | 30 Nov 2022 (public release of ChatGPT), so the test period starts Dec 2022 | Before modelling |
 | O5 | How COVID months are handled in the training window | Keep and flag; run the model with and without as a sensitivity check | At modelling |
 | O6 | Real vs nominal wages (needs a CPI table) | Nominal first. Real wages only if CPI is found and verified **[TO VERIFY]** | After the DOSM load |
@@ -102,6 +104,8 @@ Create a notebook cell near the top titled "Pre-registered hypotheses", and keep
 | H3 | Pay is cut in exposed groups | `wages_median`, `wages_mean` by occupation and industry; CPI if available | Real wages fall in exposed groups relative to the rest | Wages rise, or rise at a similar pace to other groups |
 | H4 | Unemployment is rising | `u_rate`, optionally the youth series | A persistent post-2022 rise beyond the earlier pattern | Flat or falling |
 | H5 | AI-skill demand is growing and pays differently | JobStreet AI flags, monthly counts, salary | Rising AI share of postings, and a pay gap within the same category | Flat share, or no pay gap |
+
+For H2 and H3, use the primary and narrow occupation splits in D8. These are broad-group proxies, not measurements of each worker's task exposure; report the sensitivity result and avoid interpreting "lower exposure" as "unaffected."
 
 Rules we commit to:
 1. Write the criteria in plain words before plotting.
@@ -185,7 +189,7 @@ Produce and save these tables:
 - Count of descriptions containing email-like or phone-like text (privacy check).
 - Duplicate counts (see A2).
 
-Decision gates after A1: O1 (non-Malaysian postings) and O2 (analysis window).
+Use A1 to check the reported Malaysian location coverage, identify conflicting country signals and apply D7, and set O2's minimum-count threshold for the analysis window.
 
 ### A2. Duplicates
 1. **Exact duplicate rows:** count and drop.
@@ -202,12 +206,12 @@ Log counts at each sub-step.
 - Check unparseable dates and dates outside the stated 23 Mar 2023 - 19 Jun 2024 range.
 - Mark the first and last months as partial (23 Mar 2023 start, 19 Jun 2024 end) and flag them.
 
-### A4. Country detection (before touching salary)
-The first sample row is a "$" salary from a "Singapore Pte Ltd" company with a Kuala Lumpur location **[VERIFIED]**, so `location` cannot be trusted to identify the country.
-- Build `country_guess` from several signals: currency symbol/code in salary, company suffix, any Singapore place names in `location`.
-- Where signals conflict, label it "uncertain" and count it.
-- Decision O1: if non-Malaysian postings are a small share, drop them as out-of-scope (row-filtering rule for 2.3, with the count). If the share is large, convert salaries using a documented exchange rate (Bank Negara Malaysia monthly average **[TO VERIFY source and table]**), and keep a currency column.
-- Never convert "$" to RM blindly.
+### A4. Posting location and salary currency (before touching salary)
+The dataset is intended for Malaysian job postings, and the sampled records have Malaysian `location` values **[USER-REPORTED; verify the full column in A1/A11]**. A Singapore company suffix or non-RM salary can still appear on a Malaysia-located posting, so neither signal alone establishes where the advertised job is located.
+- Build separate fields for the advertised work location and salary currency. Use location/place-name evidence for posting scope; use currency symbols/codes only to identify the denomination.
+- Flag and count conflicts (for example, Malaysian location with a Singapore company suffix or SGD/USD salary). Do not recast these as non-Malaysian postings solely because of the employer suffix or currency.
+- Exclude a posting from Malaysia-scope analyses only when its advertised work location is confirmed to be outside Malaysia. Keep non-MYR postings in non-salary analyses; exclude them from MYR salary comparisons unless a documented, date-appropriate conversion is verified.
+- Never convert "$" to RM blindly; first determine whether it means SGD, USD, or another currency.
 
 ### A5. Salary parsing
 Work from the pattern census in A1, not from guesses.
@@ -262,7 +266,7 @@ Keyword approach:
 ### A12. Row and attribute filtering for JobStreet
 Row rules (each with a count in the removal table):
 - Duplicates (A2).
-- Out-of-scope country (A4, if O1 says drop).
+- Confirmed advertised work location outside Malaysia (A4/D7). A non-MYR salary by itself is not a row-removal rule; it is excluded only from MYR salary comparisons unless reliably converted.
 - Unusable dates or outside the chosen analysis window (O2).
 - Invalid salaries are **not** removed from the table; they are set to missing with a flag, so non-salary analyses keep those rows.
 
@@ -392,7 +396,7 @@ Era definitions **[ASSUMPTION; set exact boundaries after looking at the series]
 ### C4. Wage long table with LFS context
 Join annual LFS context (annual averages of unemployment rate, participation, employment, employee share) onto the stacked long wage table by `year`. This table supports the cross-sectional H2 and H3 charts.
 
-Derived columns: `share_of_recipients` (category recipients / overall recipients within dimension, year and sex), `wage_relative_to_overall`, `wage_yoy_growth`, `recipients_yoy_growth`, `exposure_group` (from O3).
+Derived columns: `share_of_recipients` (category recipients / overall recipients within dimension, year and sex), `wage_relative_to_overall`, `wage_yoy_growth`, `recipients_yoy_growth`, and `exposure_group` (the primary and sensitivity splits in D8).
 
 ### C5. Integration problems log (for the report and the bonus)
 Record each problem, count, and how it was resolved: date-granularity mismatch, persons/share duplication, cartesian product risk, structural missingness before 2016, no wages for 2026, census-base break, coverage mismatch, rounding.
@@ -575,7 +579,7 @@ Submission checklist:
 |---|---|---|
 | Primary-dataset size (DOSM tables under 1,000 rows) | Possible mark loss on the data requirement | Lecturer ruling confirmed in writing; stacked wage table (1,920 rows) and JobStreet (59,306 rows) as backups |
 | JobStreet postings concentrated in a few months | Weak time-series evidence | Check in A1; define the window by counts; use it as supporting evidence only |
-| Mixed Singapore/Malaysia postings and currencies | Wrong salaries | Country detection (A4), drop or convert with a documented rate |
+| Conflicting location, employer and salary-currency signals | Wrong scope or salaries | Determine scope from the advertised work location; flag conflicts; compare only MYR salaries or reliably converted values |
 | Naive baseline is hard to beat | Model looks weak | Report honestly; show the range-coverage result; state the limitation |
 | Census-base break in the test window | False departure from trend | Flag; evaluate before and after January 2025; run `ep_ratio` robustness |
 | Double counting across wage dimensions | Wrong totals | `dimension` column, never sum across it, analyse one dimension at a time |
@@ -601,11 +605,13 @@ Submission checklist:
 - LFS: data before 2025 uses the 2010 Census population base and data from 2025 onwards uses the 2020 Census base, so a trend break may appear. Category sums may differ from totals because of independent rounding to one decimal place.
 - Wage surveys: monthly wage rate in the reference month from the principal job, covering employees aged 15-64 who are Malaysian citizens; excludes bonuses and several worker types.
 - OpenDOSM catalogue pages used: `lfs_month`, `lfs_month_status`, `wages_occupation`, `wages_skill`, `wages_sector`, `wages_industry`.
+- The OpenDOSM [`wages_occupation` catalogue](https://open.dosm.gov.my/data-catalogue/wages_occupation) defines nine MASCO major groups: managers (`managers`), professionals (`professionals`), technicians and associate professionals (`technicians`), clerical support workers (`clerical`), service and sales workers (`service_sales`), skilled agricultural, forestry, livestock and fishery workers (`agriculture`), craft and related trades workers (`craft`), plant and machine operators and assemblers (`operators`), and elementary occupations (`elementary`).
+- The ILO's [2025 refined global index of occupational GenAI exposure](https://www.ilo.org/publications/generative-ai-and-jobs-refined-global-index-occupational-exposure) reports the highest exposure in clerical occupations and increased exposure in some strongly digitized professional and technical roles. Its [occupation-exposure explainer](https://www.ilo.org/resource/article/how-might-generative-ai-impact-different-occupations) emphasizes that its estimates are task-based potential exposure, not predicted job losses. This supports those groups as exposed candidates, but does not establish a binary exposure label for every broad MASCO group; D8's broader split is an **[ASSUMPTION]** to test, not a direct ILO classification.
 - Other OpenDOSM tables seen in search results but **not checked**: `lfs_month_sa` (seasonally adjusted), `lfs_month_youth`, `lfs_qtr_state`, `lfs_district`.
 
 ### 16.3 JobStreet sample observations
 - Salary strings seen: "$2,500 - $3,500 per month" and "RM 2,500 - RM 3,750 per month" (en dash separator).
-- First sample record: Singapore company, "$" salary, Kuala Lumpur location. This shows that `location` alone cannot identify the country.
+- First sample record: Singapore company, "$" salary, Kuala Lumpur location. This shows that company suffix, salary currency, and advertised location can conflict; currency alone does not establish the job's location.
 - `listingDate` is ISO text ending in "Z" (UTC).
 
 ### 16.4 Glossary
