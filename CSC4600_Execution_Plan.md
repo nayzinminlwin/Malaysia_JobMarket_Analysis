@@ -1,8 +1,8 @@
 # CSC4600 Pair Assignment: Execution Plan
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
-**Environment:** Google Colab (web). Dashboard in Looker Studio.
-**Status of this document:** planning only, no code. Every step names its purpose, its checks, and the evidence it produces for the report.
+**Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
+**Status of this document:** implementation in progress. Phases A0-A2 are implemented in `CSC4600_notebook.ipynb`; Phase A3 is next. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -78,6 +78,8 @@ Category structure **[VERIFIED]**:
 | D6 | Unemployment rate is one panel among several, not the focus | |
 | D7 | Treat JobStreet as a Malaysia-market dataset; salary currency and company suffix alone do not establish where the advertised job is located | Keep conflicting signals as flags; exclude only postings confirmed to target work outside Malaysia. Non-MYR salaries are not compared as MYR unless reliably converted |
 | D8 | Use a broad, task-exposure proxy for occupation groups, plus a narrower sensitivity split | For this split, AI means generative-AI task exposure, not every AI or automation technology. Main exposed proxy: managers, professionals, technicians, clerical support, service and sales, and elementary occupations. Comparator: agriculture, craft and related trades, and plant/machine operators. Narrow sensitivity: professionals, technicians, and clerical support versus the other groups. Neither group is labelled immune to AI |
+| D9 | Use a minimum of 200 postings per Malaysia-local month when interpreting monthly JobStreet AI-share comparisons | Retain and report all postings and monthly counts; flag lower-volume months rather than deleting them. A1's UTC counts are preliminary; recalculate after A3 converts timestamps. Flag partial months separately (A3) |
+| D10 | For exact title/company/description reposts under different IDs, retain the earliest listing | Earliest valid `listingDate` measures first-seen demand; when dates tie or are unparseable, stable source order determines the retained row |
 
 ### 2.2 Remaining decisions (defaults accepted)
 
@@ -85,7 +87,6 @@ The defaults below are accepted. Set data-dependent thresholds at the stated pro
 
 | # | Question | Accepted default | Resolve by |
 |---|---|---|---|
-| O2 | JobStreet analysis window (by monthly posting counts) | Use months meeting a minimum posting-count threshold, chosen after profiling | After A1 |
 | O4 | Cut date for the "AI era" | 30 Nov 2022 (public release of ChatGPT), so the test period starts Dec 2022 | Before modelling |
 | O5 | How COVID months are handled in the training window | Keep and flag; run the model with and without as a sensitivity check | At modelling |
 | O6 | Real vs nominal wages (needs a CPI table) | Nominal first. Real wages only if CPI is found and verified **[TO VERIFY]** | After the DOSM load |
@@ -135,7 +136,7 @@ Bonus note: DOSM-to-DOSM joins may not read as "two sources". The genuine cross-
 
 ---
 
-## 5. Notebook architecture (Colab)
+## 5. Notebook architecture (VS Code Jupyter; Colab optional)
 
 ### 5.1 Section layout (one heading per rubric item)
 
@@ -189,15 +190,15 @@ Produce and save these tables:
 - Count of descriptions containing email-like or phone-like text (privacy check).
 - Duplicate counts (see A2).
 
-Use A1 to check the reported Malaysian location coverage, identify conflicting country signals and apply D7, and set O2's minimum-count threshold for the analysis window.
+Use A1's raw UTC counts to check posting volume and location/currency/company signals. Apply D9 after A3 converts timestamps to Malaysia time; flag months with fewer than 200 postings for monthly AI-share interpretation without removing their postings.
 
 ### A2. Duplicates
 1. **Exact duplicate rows:** count and drop.
 2. **Same `job_id` repeated:** count. Keep one copy (rule: the latest `listingDate`).
-3. **Near-duplicates under different IDs:** same title, company and description (reposts). Count them. Decide the rule (keep the earliest listing to measure first-seen demand, or the latest). Document which and why.
+3. **Near-duplicates under different IDs:** same title, company and description (reposts). Count them and retain the earliest valid listing to measure first-seen demand (D10). For ties or unparseable dates, stable source order decides.
 4. Check `job_id` for nulls and for leading-zero or type issues (read as string).
 
-Log counts at each sub-step.
+Do not treat missing or blank IDs or repost-key fields as evidence that two postings are duplicates. Log counts at each sub-step and preserve the untouched raw table.
 
 ### A3. Timestamps and timezone
 - `listingDate` has a "Z" suffix, so it is UTC **[VERIFIED from your sample]**. Parse it as UTC, then convert to Malaysia time (UTC+8, no daylight saving).
@@ -267,7 +268,7 @@ Keyword approach:
 Row rules (each with a count in the removal table):
 - Duplicates (A2).
 - Confirmed advertised work location outside Malaysia (A4/D7). A non-MYR salary by itself is not a row-removal rule; it is excluded only from MYR salary comparisons unless reliably converted.
-- Unusable dates or outside the chosen analysis window (O2).
+- Unusable dates. For H5 monthly AI-share interpretation, flag months below D9's 200-posting threshold; retain their otherwise valid postings and report their counts.
 - Invalid salaries are **not** removed from the table; they are set to missing with a flag, so non-salary analyses keep those rows.
 
 Attribute rules:
@@ -282,6 +283,7 @@ Define now what the join needs. One row per month (and optionally per mapped cat
 - `month_start` (Malaysian time)
 - mapped industry/occupation group (from the crosswalk, Phase G)
 - number of postings
+- `meets_minimum_for_monthly_comparisons` (at least 200 postings; do not use as a row-removal rule)
 - `ai_title` count and share, `ai_mention` count and share
 - median monthly salary (MYR, disclosed only), disclosed-salary count, and the AI versus non-AI median within the same category
 - flag for partial months
