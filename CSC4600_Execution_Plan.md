@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 and B0-B3 are implemented; the Phase A pipeline and B0-B3 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 and B0-B4 are implemented; the Phase A pipeline and B0-B4 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -387,6 +387,8 @@ Cross-source coverage (not an error):
 | Definition or coverage | Wages vs LFS | Keep both, derive coverage ratio |
 | Real inconsistency | Beyond tolerance within the same definition | Investigate (missing category, duplicate, wrong key); fix or flag |
 | Trend break | 2025 census base | Flag |
+
+**B4 implementation log [VERIFIED]:** the notebook classifies all 3,355 comparisons within tolerance as rounding to keep and document, and assigns a type and action to all 22 B3 exceptions. Nine remain flagged as real inconsistencies (the Sep 2026 status total and industry-detail recipient/mean gaps); thirteen services sector-to-industry comparisons are classified as an unverified definition/coverage mismatch because the detailed table contains sections A-S while the services definition extends through U. The coverage ratio is kept as an expected definition/period gap, the 2025 census-base change is flagged as a trend break, and pre-2016 status / 2026 wage gaps remain structural and unimputed. No source values were altered.
 
 ### B5. Stack the wage tables (long format)
 1. In each table, rename the category column to `category` and add `dimension` (occupation / skill / sector / industry).
