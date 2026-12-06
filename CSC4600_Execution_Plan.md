@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A2 are implemented in `CSC4600_notebook.ipynb`; Phase A3 is next. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A3 are implemented in `CSC4600_notebook.ipynb`; Phase A4 is next. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -202,7 +202,7 @@ Do not treat missing or blank IDs or repost-key fields as evidence that two post
 
 ### A3. Timestamps and timezone
 - `listingDate` has a "Z" suffix, so it is UTC **[VERIFIED from your sample]**. Parse it as UTC, then convert to Malaysia time (UTC+8, no daylight saving).
-- Derive `listing_date_my`, `year`, `month`, `month_start` (first day of month, matching how DOSM stores monthly dates), `week_start`.
+- Derive `listing_date_my`, `year`, `month`, `month_start` (first day of month, matching how DOSM stores monthly dates), and Monday-based `week_start`.
 - **Why it matters:** a posting at 17:00 UTC on the 31st becomes the 1st of the next month in Malaysia and moves between monthly counts. Report how many postings change month because of the conversion.
 - Check unparseable dates and dates outside the stated 23 Mar 2023 - 19 Jun 2024 range.
 - Mark the first and last months as partial (23 Mar 2023 start, 19 Jun 2024 end) and flag them.
