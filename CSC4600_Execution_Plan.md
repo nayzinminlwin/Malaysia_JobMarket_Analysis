@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A10 are implemented and the full notebook pipeline has been execution-verified; A10 manual-validation is pending. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A12 are implemented and the full notebook pipeline has been execution-verified against the source data; A10 manual-validation is pending. Local notebook execution and save for A11-A12 are pending. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -290,22 +290,28 @@ Keyword approach:
 
 ### A11. Location roll-up
 - Priority is low for the claim test, since the chosen DOSM tables have no state dimension. Do it for descriptive charts and the dashboard filter.
-- Build a **hand-made lookup** (about 204 values) from raw `location` to state, with a `location_level` column (state / district / neighbourhood). Do not guess from free text at run time.
-- Count how many raw values map cleanly, how many are ambiguous, and how many are non-Malaysian.
+- Build an **exact hand-made lookup** for the 204 observed raw `location` values, producing `location_state`, `location_level` (state / district / neighbourhood), and `location_rollup_status`. Do not guess from free text at run time; neighbourhood also represents named urban/locality labels below state level.
+- Keep ambiguous labels (`Ampang`, `Cheras`, `Malaysia`, and `Others`) without a state assignment. Add a value to the non-Malaysian list only when the advertised location is confirmed outside Malaysia; a new unreviewed label is `unmapped`.
+- Count distinct raw labels and postings by `mapped`, `ambiguous`, `non_malaysian`, and `unmapped` status. This roll-up is descriptive only: retain every row and do not alter A4's Malaysia-scope decisions based on the roll-up or salary currency.
+
+**A11 source-data result [VERIFIED]:** after A2, all 56,296 postings were retained. The exact lookup covers all 204 distinct observed labels: 200 map to a Malaysian state (55,742 postings) and 4 remain ambiguous (554 postings: Cheras 293, Others 187, Ampang 43, Malaysia 31). No confirmed non-Malaysian or unmapped values were observed. A11 added three roll-up columns and the `A11 exact advertised-location state roll-up` pipeline-log entry; no A4 scope decisions were changed.
 
 ### A12. Row and attribute filtering for JobStreet
-Row rules (each with a count in the removal table):
-- Duplicates (A2).
-- Confirmed advertised work location outside Malaysia (A4/D7). A non-MYR salary by itself is not a row-removal rule; it is excluded only from MYR salary comparisons unless reliably converted.
-- Unusable dates. For H5 monthly AI-share interpretation, flag months below D9's 200-posting threshold; retain their otherwise valid postings and report their counts.
-- Invalid salaries are **not** removed from the table; they are set to missing with a flag, so non-salary analyses keep those rows.
+Create a separate `jobstreet_analysis` copy; retain the complete, privacy-scrubbed `jobstreet_working` for audit. Row rules (each with a count in the removal table):
+- Include upstream A2 duplicate removals in the removal table; A2 remains the only deduplication pass.
+- Exclude only postings confirmed outside Malaysia by A4/D7. A non-MYR salary by itself is not a row-removal rule; it is excluded only from MYR salary comparisons unless reliably converted.
+- Treat an unparseable Malaysia-local posting date as unusable. Retain parseable dates even if A3 marks them outside the expected source interval, so they can be reviewed separately.
+- For H5 monthly AI-share interpretation, flag months below D9's 200-posting threshold; retain their otherwise eligible postings and report their counts.
+- Invalid and unparseable salaries are **not** row-removal rules. Their normalized numeric salary fields remain missing and their parse status/invalid flag stays available, so non-salary analyses keep those rows.
 
 Attribute rules:
-- Drop identifiers from analysis tables (`job_id` after dedup, free-text title/company if not needed).
-- Variance threshold and missing-value threshold (state the threshold, for example drop attributes missing more than a stated percentage **[ASSUMPTION; set in the configuration cell]**).
-- Correlation filter for numeric derived columns (|r| > 0.9: keep one of each pair).
+- Drop `job_id`, raw listing text, and unneeded free text (title, company, description, salary text, and raw location) from `jobstreet_analysis` after deriving features; keep them only in `jobstreet_working`.
+- **[ASSUMPTION]** Remove optional attributes with more than 80% missingness and optional constant attributes (numeric variance <= 0). Protect the core time fields (including A3's source-range flag), category, A4 location-scope status, A11 location, AI, and primary monthly-salary fields even if a threshold would otherwise remove them. The 80% limit keeps the salary features (about 55% missing) available.
+- **[ASSUMPTION]** For non-boolean numeric attributes, drop the lower-priority member when absolute Pearson correlation is greater than 0.90. Keep the primary monthly salary midpoint and AI mention count first; do not use calendar keys or monthly posting counts as correlation candidates.
 
-Record every removal in the removal table with its reason.
+Record every row removal and attribute removal in separate tables with its reason and the relevant threshold/statistic. A12 does not mutate `jobstreet_working` or the untouched raw table.
+
+**A12 full-pipeline result [VERIFIED]:** all 56,296 post-A2 rows remain in `jobstreet_analysis`; no postings had a confirmed outside-Malaysia location or an unparseable date. Six low-volume months (605 postings) are flagged and retained. The analysis table has 58 attributes after filtering from 84 pre-filter attributes: 10 identifiers/free-text fields, 6 single-value fields, 2 zero-variance numeric fields, and 8 lower-priority highly correlated numeric fields were removed; no optional field exceeded the 80% missingness limit. The primary monthly salary midpoint and AI mention count were retained. No invalid salary records were observed; 71 unparseable-salary and 31,242 missing-salary postings remain, with their statuses preserved.
 
 ### A13. JobStreet monthly summary (the later join table)
 Define now what the join needs. One row per month (and optionally per mapped category):
