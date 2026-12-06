@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A12 are implemented and the full notebook pipeline has been execution-verified against the source data; A10 manual-validation is pending. Local notebook execution and save for A11-A12 are pending. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** implementation in progress. Phases A0-A13 are implemented and the full notebook pipeline has been execution-verified against the source data; A10 manual-validation is pending. Local notebook execution and save for A13 are pending. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -314,16 +314,16 @@ Record every row removal and attribute removal in separate tables with its reaso
 **A12 full-pipeline result [VERIFIED]:** all 56,296 post-A2 rows remain in `jobstreet_analysis`; no postings had a confirmed outside-Malaysia location or an unparseable date. Six low-volume months (605 postings) are flagged and retained. The analysis table has 58 attributes after filtering from 84 pre-filter attributes: 10 identifiers/free-text fields, 6 single-value fields, 2 zero-variance numeric fields, and 8 lower-priority highly correlated numeric fields were removed; no optional field exceeded the 80% missingness limit. The primary monthly salary midpoint and AI mention count were retained. No invalid salary records were observed; 71 unparseable-salary and 31,242 missing-salary postings remain, with their statuses preserved.
 
 ### A13. JobStreet monthly summary (the later join table)
-Define now what the join needs. One row per month (and optionally per mapped category):
+Build two separate supporting summaries from `jobstreet_analysis`: one row per month and a month-by-raw-JobStreet-category table. The category table preserves `category` as the future Phase G crosswalk key; do not claim a mapped industry/occupation group until that crosswalk exists.
 - `month_start` (Malaysian time)
-- mapped industry/occupation group (from the crosswalk, Phase G)
-- number of postings
-- `meets_minimum_for_monthly_comparisons` (at least 200 postings; do not use as a row-removal rule)
-- `ai_title` count and share, `ai_mention` count and share
-- median monthly salary (MYR, disclosed only), disclosed-salary count, and the AI versus non-AI median within the same category
-- flag for partial months
+- Number of postings and `meets_minimum_for_monthly_comparisons` (at least 200 postings; do not use as a row-removal rule); retain the `is_partial_month` flag.
+- `ai_title` and `ai_mention` posting counts and shares, using each summary group's total postings as the denominator.
+- Median monthly salary (MYR) and eligible disclosed-salary count. Use A6's primary MYR/month eligibility and midpoint; A7 outlier flags are review signals and do not remove records from this median.
+- Within each raw category/month, include salary counts and median MYR midpoints for AI-title vs non-AI-title postings and AI-mention vs non-AI-mention postings. Zero-count groups have a missing median, not a zero salary.
 
-Keep it as a **separate supporting table**. Do not left-join it onto a 2010-2026 monthly table: only about 16 months would have values and the rest would be empty.
+Shares are proportions in [0, 1]. Keep these as **separate supporting tables**. Do not left-join them onto a 2010-2026 monthly table: only about 16 months would have values and the rest would be empty. Phase G can add crosswalk outputs later using the retained raw category key.
+
+**A13 full-pipeline result [VERIFIED]:** the overall monthly table has 16 rows from March 2023 through June 2024; the raw-category monthly table has 255 rows across 30 categories. Both summarize all 56,296 analysis postings and their monthly/category totals reconcile. Overall counts are 88 AI-title and 979 AI-mention postings, with 24,543 eligible salary midpoints (35 AI-title and 286 AI-mention). Six months are below the 200-posting threshold and two are partial; all remain flagged in the summaries. No DOSM join or category crosswalk was applied.
 
 ---
 
