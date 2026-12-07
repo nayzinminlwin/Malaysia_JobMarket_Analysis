@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data. E4's H2-H5 outputs are verified; its H1 projection chart awaits Phase F. E5's block-weighted clustering is execution-verified against the project data. Manager-ready conclusions for H1-H5 are recorded in the notebook; H1 awaits Phase F.
+**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data. E4's H2-H5 outputs are verified; its H1 projection chart awaits Phase F. E5's block-weighted clustering is execution-verified against the project data. Follow-up code for E3 within-year seasonal anomalies and E4 H5 salary eligibility sensitivities has been added; project-data execution is pending. Manager-ready conclusions for H1-H5 are recorded in the notebook; H1 awaits Phase F.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -313,6 +313,8 @@ Record every row removal and attribute removal in separate tables with its reaso
 
 **A12 full-pipeline result [VERIFIED]:** all 56,296 post-A2 rows remain in `jobstreet_analysis`; no postings had a confirmed outside-Malaysia location or an unparseable date. Six low-volume months (605 postings) are flagged and retained. The analysis table has 59 attributes after filtering from 84 pre-filter attributes: 10 identifiers/free-text fields, 6 single-value fields, 1 zero-variance numeric field, and 8 lower-priority highly correlated numeric fields were removed; no optional field exceeded the 80% missingness limit. The primary monthly salary midpoint and AI mention count were retained. No invalid salary records were observed; 71 unparseable-salary and 31,242 missing-salary postings remain, with their statuses preserved.
 
+**A12 E4-support update [CODE ADDED; RUN PENDING]:** the protected analysis columns now include A6's assumed-period-exclusion and explicit-MYR eligibility flags so the H5 salary sensitivity cell can use them. The pipeline has not been rerun to verify the retained columns.
+
 ### A13. JobStreet monthly summary (the later join table)
 Build two separate supporting summaries from `jobstreet_analysis`: one row per month and a month-by-raw-JobStreet-category table. The category table preserves `category` as the future Phase G crosswalk key; do not claim a mapped industry/occupation group until that crosswalk exists.
 - `month_start` (Malaysian time)
@@ -530,6 +532,8 @@ Use cleaned data, not PCA components.
 
 **E3 implementation log [VERIFIED]:** the saved E3 cell run completed without an error and produced four monthly trend panels with COVID/AI-era shading and the January 2025 census-base marker, four month-of-year box plots, nominal all-sex wage indexes (2010=100) for occupation and industry categories, and indexed occupation recipients. Wage data share a latest common year of 2025; occupation line styles distinguish the broad D8 exposure groups, while industry sections are not assigned those occupation-level labels.
 
+**E3 seasonal-anomaly supplement [CODE ADDED; RUN PENDING]:** a separate cell preserves the existing raw month-of-year plots and adds within-year demeaned month anomalies by metric, using only complete calendar years for each metric. This is descriptive demeaning, not official seasonal adjustment; its outputs have not yet been generated.
+
 ### E4. Charts mapped to hypotheses
 | Hypothesis | Chart | Chart-type reasoning |
 |---|---|---|
@@ -542,6 +546,8 @@ Use cleaned data, not PCA components.
 Each business question from the partner needs at least one number and one chart, written as one manager-friendly sentence.
 
 **E4 implementation log [VERIFIED FOR H2-H5; H1 AWAITS PHASE F]:** the saved E4 cell run completed without an error and produced the H2-H5 evidence tables and charts. At 2025, median occupation-category recipient indices were 128.1 for the broad-exposed proxy and 112.7 for comparators (2010=100); category-level changes were heterogeneous. Median nominal occupation wage changes from 2010 to 2025 were 88.4% for the broad-exposed proxy, 92.3% for comparators, and 79.5% for the narrow-exposed sensitivity group. Mean unemployment rates by era were 3.20% pre-COVID, 4.65% during COVID, 3.84% in recovery, and 3.19% in the AI era. The 16-month JobStreet summary marked six low-volume and two partial months. The salary comparison covered 21 categories with eligible postings in both strict AI-mention groups; AI-mention medians were higher in 15 categories and lower in six, based on 286 AI-mention versus 23,254 no-mention eligible postings in those categories. These descriptive results do not establish causality. H1's plotting function validates `f1_projection` columns (`month_start`, `actual`, `prediction`, `lower_bound`, `upper_bound`), but the chart awaits Phase F.
+
+**H5 salary-sensitivity supplement [CODE ADDED; RUN PENDING]:** a separate cell compares the primary A6 salary eligibility rule with excluding assumed pay periods and explicit-MYR-only eligibility. It uses categories represented in both AI-mention groups under all three policies and reports per-policy counts, medians, category gaps, and gap directions. A12's protected columns include the two sensitivity flags; these comparisons have not been run against the project data.
 
 ### E5. Optional bonus
 k-means clustering of months (on standardised rates and shares) or of occupation groups, described in plain words. Only if time allows.
