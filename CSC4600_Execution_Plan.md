@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data. E4's H2-H5 outputs, F1-F2 employment projections and robustness checks, and F3 occupation wage trends are verified. E5's block-weighted clustering is execution-verified against the project data. Follow-up code for E3 within-year seasonal anomalies and E4 H5 salary eligibility sensitivities has been added; project-data execution is pending. F2 shows that the H1 range result is sensitive to omitting COVID months, with all below-range months occurring after the January 2025 census-base change.
+**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data. E4's H2-H5 outputs, F1-F2 employment projections and robustness checks, F3 occupation wage trends, and F4 plain-language results are verified. E5's block-weighted clustering is execution-verified against the project data. Follow-up code for E3 within-year seasonal anomalies and E4 H5 salary eligibility sensitivities has been added; project-data execution is pending. F2 shows that the H1 range result is sensitive to omitting COVID months, with all below-range months occurring after the January 2025 census-base change.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -554,7 +554,7 @@ k-means clustering of months (on standardised rates and shares) or of occupation
 
 **E5 implementation log [BLOCK-WEIGHTED; VERIFIED ON PROJECT DATA]:** the notebook clusters months on standardized unemployment and participation rates plus four employment-status shares. Each block is divided by the square root of its feature count, giving both blocks a mean squared contribution of 1; `ep_ratio` remains excluded because it is algebraically derived from the two rates. The shares are compositional, so block weighting does not remove their dependence. Of 201 months, the 72 before January 2016 are excluded; the 129 complete months from January 2016 to September 2026 are clustered. The highest silhouette score in the tested range was 0.5228 at k=3; cluster sizes were 51, 53, and 25 months. The era table shows strong time-regime alignment: one cluster contains 50 pre-COVID months, another contains 46 AI-era months, and a third contains 21 COVID months. Treat these as descriptive historical profiles, not AI effects.
 
-**Manager-ready conclusions [ADDED]:** the notebook reports H1 as pending Phase F; H2 as not supported by the broad-proxy recipient medians; H3 as showing nominal wage increases while real-wage effects remain untested; H4 as not showing a sustained AI-era unemployment rise; and H5 as inconclusive because the posting window is short, uneven, and salary-mention counts are sparse. The optional E5 clusters are described separately from the hypothesis verdicts.
+**Manager-ready conclusions [UPDATED THROUGH F4]:** the notebook reports H1 as sensitive to COVID handling and the January 2025 census-base change; H2 as not supported by the broad-proxy recipient medians; H3 as showing nominal wage increases and mixed category-level results against the pre-2023 trend while real-wage effects remain untested; H4 as not showing a sustained AI-era unemployment rise; and H5 as inconclusive because the posting window is short, uneven, and salary-mention counts are sparse. The optional E5 clusters are described separately from the hypothesis verdicts.
 
 ---
 
@@ -587,9 +587,11 @@ Fit a simple linear trend on 2010-2022 annual values for each occupation or indu
 **F3 implementation log [EXECUTION-VERIFIED ON PROJECT DATA]:** all-sex annual median wages for the nine non-total occupation groups (2010-2025) were fitted separately using 13 annual observations per category (2010-2022) and compared with 2023-2025 actuals. In 2025, actual median wages were above the linear extrapolation in four of six broad-exposed proxy categories (median category gap +2.75%) and all three broad comparators (+3.05%). Individual category gaps ranged from -10.57% for managers to +9.40% for clerical occupations. These are unweighted, nominal category comparisons; the 13-point straight-line extrapolation is descriptive, not a validated model or evidence of an AI effect, and it does not adjust wages for inflation.
 
 ### F4. Plain-language results to write
-1. What the model predicts.
-2. How much better it is than the baseline (be honest if the margin is small; rates and employment move slowly, so the baseline is hard to beat).
-3. One limitation (for example: national aggregate, trend break, small data).
+1. **What it predicts:** the pre-AI linear time trend and monthly pattern imply continued growth in national employment. For September 2026, the fixed-origin point projection is 17.22 million employed, compared with 16.89 million observed (about 332 thousand below the point projection but still inside the approximate range).
+2. **How it compares:** across the 46-month holdout, F1 MAE was 149.58 thousand, 65.9% lower than last-value carry-forward and 40.7% lower than the rolling same-month-last-year baseline. Omitting COVID training months worsens MAE to 339.54 thousand, higher than the seasonal baseline's 252.11 thousand, so the conclusion is sensitive to training choices.
+3. **Limitation and interpretation:** the model is a national aggregate with a broad average projection range of about 1.04 million and cannot distinguish the January 2025 census-base change from a real employment shift. The main fit has every holdout actual inside its range; the COVID-exclusion fit has nine below-range actuals, all after the base change. Neither result identifies an AI effect; a below-range actual is consistent with the claim, not proof.
+
+**F4 implementation log [ADDED; NUMBERS VERIFIED AGAINST F1-F3 PROJECT-DATA RUNS]:** the notebook's H1 finding and F4 summary report the September 2026 point projection versus actual, fixed-origin baseline improvements, COVID sensitivity, prediction-range width, and the census-break limitation in plain language. The conclusion explicitly avoids attributing aggregate changes to AI.
 
 ---
 
