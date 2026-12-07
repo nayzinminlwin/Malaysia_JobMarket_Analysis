@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** Phases A-D are complete per the project progress. Phases E1 and E2 are implemented and execution-verified against the project data; Phase E3 is in progress. The implementation logs below retain the evidence and any remaining QA notes for earlier phases.
+**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data; Phase E4 is in progress. The implementation logs below retain the evidence and any remaining QA notes for earlier phases.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -528,7 +528,7 @@ Use cleaned data, not PCA components.
 - Annual wage lines by occupation and industry, indexed to a base year so groups are comparable, with exposed versus other groups highlighted.
 - Headcount (`recipients`) indexed to a base year by occupation group.
 
-**E3 implementation log [CODE-CHECKED; PROJECT-DATA RUN PENDING]:** the notebook adds four monthly trend panels with COVID/AI-era shading and the January 2025 census-base marker, month-of-year box plots, all-sex nominal wage indexes (2010=100) for occupations and industry sections, and occupation recipient indexes. Occupation line styles distinguish the broad D8 exposure groups; industry sections are not assigned those occupation-level labels. Representative fixtures verified the 201 monthly rows, 2010 baselines, coverage through 2025, and five charts. Execute E3 against the project data to confirm its saved outputs.
+**E3 implementation log [VERIFIED]:** the saved E3 cell run completed without an error and produced four monthly trend panels with COVID/AI-era shading and the January 2025 census-base marker, four month-of-year box plots, nominal all-sex wage indexes (2010=100) for occupation and industry categories, and indexed occupation recipients. Wage data share a latest common year of 2025; occupation line styles distinguish the broad D8 exposure groups, while industry sections are not assigned those occupation-level labels.
 
 ### E4. Charts mapped to hypotheses
 | Hypothesis | Chart | Chart-type reasoning |
@@ -540,6 +540,8 @@ Use cleaned data, not PCA components.
 | H5 | Line of AI-title and AI-mention share by month; box plot of salary by AI flag within category | Trend and distribution comparison |
 
 Each business question from the partner needs at least one number and one chart, written as one manager-friendly sentence.
+
+**E4 implementation log [CODE-CHECKED; PROJECT-DATA RUN PENDING]:** the notebook maps numeric evidence and charts to H2-H5: indexed recipient trends and category-level changes by exposure group; nominal wage changes since 2010 with narrow-split sensitivity; unemployment summaries and a context-banded line; and monthly JobStreet AI shares plus within-category salary box plots by strict AI mention. Low-volume and partial months remain visible, and salary outliers are not removed. H1's plotting function validates `f1_projection` columns (`month_start`, `actual`, `prediction`, `lower_bound`, `upper_bound`), but its chart is explicitly deferred until Phase F creates that projection table. Representative-fixture checks passed for the H1 contract and H2-H5 tables/charts; run E4 against project data after implementing Phase F to complete H1.
 
 ### E5. Optional bonus
 k-means clustering of months (on standardised rates and shares) or of occupation groups, described in plain words. Only if time allows.
