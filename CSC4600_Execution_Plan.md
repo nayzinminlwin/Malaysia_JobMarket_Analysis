@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data; Phase E4 is in progress. The implementation logs below retain the evidence and any remaining QA notes for earlier phases.
+**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data. E4's H2-H5 outputs are verified; its H1 projection chart awaits Phase F. E5 is implemented and fixture-checked; its saved project-data run is pending. The implementation logs below retain the evidence and any remaining QA notes for earlier phases.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -541,10 +541,12 @@ Use cleaned data, not PCA components.
 
 Each business question from the partner needs at least one number and one chart, written as one manager-friendly sentence.
 
-**E4 implementation log [CODE-CHECKED; PROJECT-DATA RUN PENDING]:** the notebook maps numeric evidence and charts to H2-H5: indexed recipient trends and category-level changes by exposure group; nominal wage changes since 2010 with narrow-split sensitivity; unemployment summaries and a context-banded line; and monthly JobStreet AI shares plus within-category salary box plots by strict AI mention. Low-volume and partial months remain visible, and salary outliers are not removed. H1's plotting function validates `f1_projection` columns (`month_start`, `actual`, `prediction`, `lower_bound`, `upper_bound`), but its chart is explicitly deferred until Phase F creates that projection table. Representative-fixture checks passed for the H1 contract and H2-H5 tables/charts; run E4 against project data after implementing Phase F to complete H1.
+**E4 implementation log [VERIFIED FOR H2-H5; H1 AWAITS PHASE F]:** the saved E4 cell run completed without an error and produced the H2-H5 evidence tables and charts. At 2025, median occupation-category recipient indices were 128.1 for the broad-exposed proxy and 112.7 for comparators (2010=100); category-level changes were heterogeneous. Median nominal occupation wage changes from 2010 to 2025 were 88.4% for the broad-exposed proxy, 92.3% for comparators, and 79.5% for the narrow-exposed sensitivity group. Mean unemployment values by era were 3.20 pre-COVID, 4.65 during COVID, 3.84 in recovery, and 3.19 in the AI era (source units). The 16-month JobStreet summary marked six low-volume and two partial months; 24 within-category salary facets had eligible records in both strict AI-mention groups, with zero eligible salaries missing that flag. These are descriptive results, not causal findings. H1's plotting function validates `f1_projection` columns (`month_start`, `actual`, `prediction`, `lower_bound`, `upper_bound`), but the chart awaits Phase F.
 
 ### E5. Optional bonus
 k-means clustering of months (on standardised rates and shares) or of occupation groups, described in plain words. Only if time allows.
+
+**E5 implementation log [FIXTURE-CHECKED; PROJECT-DATA RUN PENDING]:** the notebook clusters months on standardized unemployment and participation rates plus four employment-status shares. `ep_ratio` is excluded because it is algebraically derived from the two rates. Since the shares begin in January 2016, the cell explicitly excludes the 72 earlier months and validates that all six features are complete afterward; the silhouette score selects the cluster count from 2-6. The cell reports the score table, original-unit median profiles, era counts, a month timeline, and a rate/share scatter plot. A synthetic fixture verified 129 eligible months, 72 excluded months, all five candidate counts, and cluster-profile counts summing to 129. The saved project-data run remains pending.
 
 ---
 
