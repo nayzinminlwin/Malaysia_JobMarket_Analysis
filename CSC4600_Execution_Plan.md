@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** implementation in progress. Phases A0-A13 and B0-B7 are implemented; the Phase A pipeline and B0-B7 have been execution-verified against their source data. A10 manual-validation is pending, as are local execution and save for A13. A8's title sample and A9's conservative name-pattern review remain manual QA aids. Each step names its purpose, checks, and report evidence.
+**Status of this document:** Phases A-D are complete per the project progress. Phase E is in progress, beginning with E1; its notebook cell is added and is awaiting execution against the project data. The implementation logs below retain the evidence and any remaining QA notes for earlier phases.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -511,6 +511,8 @@ Use cleaned data, not PCA components.
 - Summary statistics and five-number summaries for each numeric attribute.
 - Histograms and box plots, with comments on skewness (salary is usually right-skewed; use log scales where justified).
 - Frequency tables for categorical attributes (era, dimension, category, JobStreet category, type).
+
+**E1 implementation log [CODE-CHECKED; PROJECT-DATA RUN PENDING]:** the notebook now builds numeric summaries (including missingness, five-number statistics, and skewness) for the cleaned monthly, wage, and JobStreet analysis tables. It plots each numeric feature as a histogram and box plot, using `log1p` only for nonnegative salary/wage features with strong right skew, and reports frequency tables for era, wage dimension/category, and JobStreet category/type. The E1 cell passed syntax and representative-fixture checks; run the notebook top-to-bottom to generate results from the source data.
 
 ### E2. Bivariate and multivariate
 - Cross-tabs: JobStreet category by AI flag; era by month counts.
