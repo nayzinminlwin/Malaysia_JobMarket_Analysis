@@ -2,7 +2,7 @@
 
 **Project:** Is AI replacing Malaysian talent and cutting salaries? A neutral, evidence-based test using OpenDOSM labour data, supported by JobStreet postings.
 **Environment:** VS Code Jupyter notebook using the configured local IPython kernel (primary); Google Colab is optional. Dashboard in Looker Studio.
-**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data. E4's H2-H5 outputs and F1-F2's employment projections and robustness checks are verified. E5's block-weighted clustering is execution-verified against the project data. Follow-up code for E3 within-year seasonal anomalies and E4 H5 salary eligibility sensitivities has been added; project-data execution is pending. F2 shows that the H1 range result is sensitive to omitting COVID months, with all below-range months occurring after the January 2025 census-base change.
+**Status of this document:** Phases A-D and E1-E3 are implemented and execution-verified against the project data. E4's H2-H5 outputs, F1-F2 employment projections and robustness checks, and F3 occupation wage trends are verified. E5's block-weighted clustering is execution-verified against the project data. Follow-up code for E3 within-year seasonal anomalies and E4 H5 salary eligibility sensitivities has been added; project-data execution is pending. F2 shows that the H1 range result is sensitive to omitting COVID months, with all below-range months occurring after the January 2025 census-base change.
 
 Tag legend used throughout:
 - **[VERIFIED]** read directly from a source page or from your sample records.
@@ -583,6 +583,8 @@ k-means clustering of months (on standardised rates and shares) or of occupation
 
 ### F3. Wage counterfactual (descriptive, not a model)
 Fit a simple linear trend on 2010-2022 annual values for each occupation or industry group, project 2023-2025, and compare with actuals. With about 13 training points this is a chart, not a model. State that.
+
+**F3 implementation log [EXECUTION-VERIFIED ON PROJECT DATA]:** all-sex annual median wages for the nine non-total occupation groups (2010-2025) were fitted separately using 13 annual observations per category (2010-2022) and compared with 2023-2025 actuals. In 2025, actual median wages were above the linear extrapolation in four of six broad-exposed proxy categories (median category gap +2.75%) and all three broad comparators (+3.05%). Individual category gaps ranged from -10.57% for managers to +9.40% for clerical occupations. These are unweighted, nominal category comparisons; the 13-point straight-line extrapolation is descriptive, not a validated model or evidence of an AI effect, and it does not adjust wages for inflation.
 
 ### F4. Plain-language results to write
 1. What the model predicts.
