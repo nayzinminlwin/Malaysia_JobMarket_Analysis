@@ -619,6 +619,8 @@ Join on `month_start` in Malaysian time. Annual wage context joins on `year`. Jo
 - Compare asking pay with DOSM wages **only as a rough context**. Asking ranges and surveyed realised wages differ (bonuses excluded, citizens only, midpoint of a range versus actual pay).
 - It cannot say anything about job losses or pay cuts, because there is no earlier baseline.
 
+**G3 implementation log [IMPLEMENTED; SYNTHETIC TESTED; FULL NOTEBOOK RERUN PENDING]:** New notebook outputs expose the overall monthly AI-title/AI-mention shares, monthly shares by mapped MSIC section, unique-category mapping coverage, and within-category/month asking-salary medians and gaps. Following the selected non-additive association method, every mapped category's full counts are included in each crosswalk section; the output labels section counts as non-additive and retains mapping confidence, low-volume, and partial-month flags. DOSM annual medians are shown only as rough context next to JobStreet asking medians. Synthetic tests verified multi-section attribution, coverage reconciliation, salary-gap calculations, missing comparison groups, and rejection of duplicate MSIC codes. The full notebook has not yet been rerun with the complete project data.
+
 ### G4. Integration log
 Record unmatched categories, mapping assumptions, partial months, and any non-RM postings. This feeds the bonus section.
 
