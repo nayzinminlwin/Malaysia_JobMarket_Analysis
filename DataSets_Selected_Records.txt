@@ -1,0 +1,28 @@
+1. JobStreet Job Posting - January 2024
+job_id,job_title,company,location,category,subcategory,role,type,salary,listingDate
+73283611,Recruitment Consultant (Japan MNC based in SG / Basic + Commission / CBD office),PERSOLKELLY Singapore Pte Ltd (Formerly Kelly Services Singapore Pte Ltd),Kuala Lumpur,Sales,Account & Relationship Management,recruitment-consultant,Full time,"$2,500 – $3,500 per month",2024-01-30T00:52:03Z
+73329862,Sales Project,MDS EXPERT SERVICES SDN. BHD.,Klang District,Construction,Project Management,sales,Full time,"RM 2,500 – RM 3,750 per month",2024-01-27T02:24:17Z
+
+2. Monthly Employment by Status - January 2024
+variable,date,employed,employed_employer,employed_employee,employed_own_account,employed_unpaid_family
+persons,2024-01-01,16229.4,535.5,12231.9,3010.0,452.0
+
+3. Monthly Principal Labour Force Statistics - January 2024
+date,lf,lf_employed,lf_unemployed,lf_outside,p_rate,ep_ratio,u_rate
+2024-01-01,16789.3,16229.4,559.9,7026.8,70.5,68.1,3.3
+
+4. Annual Salaries & Wages by Occupation - 2024
+date,sex,occupation,recipients,wages_median,wages_mean
+2024-01-01,both,overall,10238.4,2793,3652
+
+5. Annual Salaries & Wages by Skill Category - 2024
+date,sex,skill,recipients,wages_median,wages_mean
+2024-01-01,both,overall,10238.4,2793,3652
+
+6. Annual Salaries & Wages by Sector - 2024
+date,sex,sector,recipients,wages_median,wages_mean
+2024-01-01,both,overall,10238.4,2793,3652
+
+7. Annual Salaries & Wages by Industry - 2024
+date,sex,section,recipients,wages_median,wages_mean
+2024-01-01,both,overall,10238.4,2793,3652
