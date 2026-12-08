@@ -310,10 +310,13 @@ Attribute rules:
 - **[ASSUMPTION]** For non-boolean numeric attributes, drop the lower-priority member when absolute Pearson correlation is greater than 0.90. Keep the primary monthly salary midpoint and AI mention count first; do not use calendar keys or monthly posting counts as correlation candidates.
 
 Record every row removal and attribute removal in separate tables with its reason and the relevant threshold/statistic. A12 does not mutate `jobstreet_working` or the untouched raw table.
+Export the filtered `jobstreet_analysis` table as `jobstreet_analysis.csv` to the repository root when a project root is found. If the notebook runs outside the repository (for example, in a hosted runtime), write it to the current runtime directory and report the full path.
 
 **A12 full-pipeline result [VERIFIED]:** all 56,296 post-A2 rows remain in `jobstreet_analysis`; no postings had a confirmed outside-Malaysia location or an unparseable date. Six low-volume months (605 postings) are flagged and retained. The analysis table has 59 attributes after filtering from 84 pre-filter attributes: 10 identifiers/free-text fields, 6 single-value fields, 1 zero-variance numeric field, and 8 lower-priority highly correlated numeric fields were removed; no optional field exceeded the 80% missingness limit. The primary monthly salary midpoint and AI mention count were retained. No invalid salary records were observed; 71 unparseable-salary and 31,242 missing-salary postings remain, with their statuses preserved.
 
 **A12 E4-support update [CODE ADDED; RUN PENDING]:** the protected analysis columns now include A6's assumed-period-exclusion and explicit-MYR eligibility flags so the H5 salary sensitivity cell can use them. The pipeline has not been rerun to verify the retained columns.
+
+**A12 CSV export [CODE ADDED; SYNTHETIC DESTINATION TEST PASSED]:** the Phase A12 cell writes the filtered, privacy-scrubbed `jobstreet_analysis` table to `jobstreet_analysis.csv`. It searches the current directory and its parents for the repository marker; outside the repository it writes to the runtime directory and prints the destination. Synthetic round-trip checks passed for both destinations; the full JobStreet pipeline has not been rerun for this export change.
 
 ### A13. JobStreet monthly summary (the later join table)
 Build two separate supporting summaries from `jobstreet_analysis`: one row per month and a month-by-raw-JobStreet-category table. The category table preserves `category` as the future Phase G crosswalk key; do not claim a mapped industry/occupation group until that crosswalk exists.
