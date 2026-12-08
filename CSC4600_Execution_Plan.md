@@ -603,6 +603,8 @@ Fit a simple linear trend on 2010-2022 annual values for each occupation or indu
 - Count postings with no mapping and decide how to treat them.
 - Save the crosswalk as a CSV deliverable.
 
+**G1 implementation log [CROSSWALK VALIDATED; POSTING COUNTS COMPUTED BY NOTEBOOK]:** `jobstreet_category_crosswalk.csv` records all 30 distinct JobStreet categories. It maps 17 categories to MSIC sections and 29 to MASCO major groups, with category-level confidence and notes; only `Self Employment` has neither mapping. The notebook checks the normalized occupation labels against `wages_long` before reporting mapped and unmapped posting counts from `jobstreet_analysis`. Those counts are generated when the notebook cell runs against the full posting table; the cell has been exercised against the saved category set and synthetic posting rows, not re-executed on the full JobStreet source in this change. Postings without an MSIC mapping remain in overall JobStreet summaries but are excluded from mapped-industry breakdowns; postings with neither mapping remain in overall results and are listed separately. OpenDOSM's MSIC lookup columns are `digits`, `section`, `division`, `group`, `class`, `item`, `desc_en`, `exclude_en`, `include_en`, `desc_bm`, `exclude_bm`, `include_bm`, and `canonical`; MASCO group labels are checked against the normalized occupation wage categories.
+
 ### G2. Time key
 Join on `month_start` in Malaysian time. Annual wage context joins on `year`. JobStreet covers only the overlap window, so joins are restricted to those months.
 

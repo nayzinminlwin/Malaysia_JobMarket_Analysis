@@ -1,0 +1,31 @@
+category,msic_section_codes,msic_confidence,masco_major_group_codes,masco_wage_occupation_groups,masco_confidence,mapping_note
+Accounting,,none,2;4,professionals;clerical,approximate,Functional category rather than an employer industry; accounting professionals and bookkeeping roles span major groups.
+Administration & Office Support,,none,4,clerical,approximate,Office support is mainly clerical but can include varied administrative roles.
+"Advertising, Arts & Media",,none,2;3;5,professionals;technicians;service_sales,approximate,Combines professional technical and service roles across multiple industries.
+Banking & Financial Services,K,clear,2;4,professionals;clerical,approximate,Financial and insurance activities; job functions range from professional to clerical.
+CEO & General Management,,none,1,managers,clear,Management function does not identify an employer industry.
+Call Centre & Customer Service,,none,4;5,clerical;service_sales,approximate,Call-centre and customer-service work spans industries and clerical/service occupations.
+Community Services & Development,Q;S,approximate,2;5,professionals;service_sales,approximate,Community and social services may fall under health/social work or other services; roles vary.
+Construction,F,clear,7,craft,approximate,Construction is MSIC section F; construction-related jobs also include professional and operator roles.
+Consulting & Strategy,,none,1;2,managers;professionals,approximate,Consulting roles are broad and do not identify a single industry or occupation group.
+Design & Architecture,,none,2;3,professionals;technicians,approximate,Combines professional designers/architects and technical support roles.
+Education & Training,P,clear,2;3;5,professionals;technicians;service_sales,approximate,Education is section P; teaching technical and training roles span major groups.
+Engineering,,none,2;3,professionals;technicians,approximate,Engineering occupations occur across industries so the category alone does not identify an MSIC section.
+"Farming, Animals & Conservation",A,clear,6,agriculture,clear,The category directly identifies agriculture forestry and related skilled occupations.
+Government & Defence,O,approximate,0,armed_forces,approximate,Public administration is section O; defence postings may instead be armed-forces occupations.
+Healthcare & Medical,Q,clear,2;3;5,professionals;technicians;service_sales,approximate,Health and social work is section Q; clinical and support roles vary by occupation group.
+Hospitality & Tourism,I,clear,1;5;9,managers;service_sales;elementary,approximate,Accommodation and food services is section I; the category also includes tourism roles.
+Human Resources & Recruitment,,none,1;2;4,managers;professionals;clerical,approximate,Recruitment and internal HR roles span industries and managerial professional and clerical groups.
+Information & Communication Technology,J,approximate,2;3,professionals;technicians,approximate,ICT activity is section J but ICT occupations also occur in other industries.
+Insurance & Superannuation,K,clear,2;4,professionals;clerical,approximate,Insurance and financial activities are section K; roles range from professional to clerical.
+Legal,M,clear,2,professionals,clear,Legal activities are included in MSIC section M and are predominantly professional occupations.
+"Manufacturing, Transport & Logistics",C;H,approximate,7;8;9,craft;operators;elementary,approximate,Combines manufacturing (C) and transport/storage (H) with multiple production and operator roles.
+Marketing & Communications,,none,2;3;4,professionals;technicians;clerical,approximate,Functional roles span industries and professional technical and clerical groups.
+"Mining, Resources & Energy",B;D,approximate,2;3;7;8,professionals;technicians;craft;operators,approximate,Mining is section B and energy supply is section D; the combined category spans distinct industries.
+Real Estate & Property,L,clear,1;2;4,managers;professionals;clerical,approximate,Real estate activities are section L; jobs span management professional and clerical groups.
+Retail & Consumer Products,G,approximate,4;5;8,clerical;service_sales;operators,approximate,Retail trade is section G but consumer-product roles can also belong to other industries.
+Sales,,none,5,service_sales,approximate,Sales is an occupation function across industries not a specific MSIC section.
+Science & Technology,M,approximate,2;3,professionals;technicians,approximate,Professional/scientific services are in section M but science and technology roles span industries.
+Self Employment,,none,,,none,Self-employment status does not identify an industry or occupation group.
+Sport & Recreation,R,clear,2;5,professionals;service_sales,approximate,Sport and recreation activities are section R; roles span professional and service occupations.
+Trades & Services,,none,7;8;9,craft;operators;elementary,approximate,The combined label covers diverse trades and service occupations and no single industry.
