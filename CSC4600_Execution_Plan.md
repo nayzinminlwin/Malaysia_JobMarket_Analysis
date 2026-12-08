@@ -624,6 +624,8 @@ Join on `month_start` in Malaysian time. Annual wage context joins on `year`. Jo
 ### G4. Integration log
 Record unmatched categories, mapping assumptions, partial months, and any non-RM postings. This feeds the bonus section.
 
+**G4 implementation log [IMPLEMENTED; SYNTHETIC TESTED; FULL NOTEBOOK RERUN PENDING]:** The notebook now produces an aggregate integration log for unmatched or unmapped categories, the full G1 mapping notes/confidence and multiple-section attribution rule, partial JobStreet months, and salary-currency handling for A12 analysis rows. Only explicit foreign currency codes count as non-MYR; ambiguous symbols and multiple-currency labels are listed separately. The currency profile distinguishes D11-assumed MYR, explicit MYR, FX-converted foreign currency, missing rates, ambiguous currencies, and primary MYR-comparison eligibility without exposing raw listing text or identifiers. Synthetic tests verified crosswalk coverage, missing wage targets, partial-month counts, FX conversion status, ambiguous currencies, and rejection of unknown currency labels. The full notebook has not yet been rerun with the complete project data.
+
 ---
 
 ## 13. Handoffs to the partner
