@@ -611,6 +611,8 @@ Fit a simple linear trend on 2010-2022 annual values for each occupation or indu
 ### G2. Time key
 Join on `month_start` in Malaysian time. Annual wage context joins on `year`. JobStreet covers only the overlap window, so joins are restricted to those months.
 
+**G2 implementation log [IMPLEMENTED; SYNTHETIC TESTED; FULL NOTEBOOK RERUN PENDING]:** New notebook cells validate timezone-naive, first-of-month keys and uniqueness before joining A13 monthly and category-month summaries to C2 monthly context on `month_start`. The joins use only the shared JobStreet/DOSM months and expose unmatched JobStreet months. C2 annual wage fields are checked for within-year consistency, deduplicated, and left-joined on `year`; the category-month result also carries the G1 crosswalk and lists categories absent from the crosswalk or unmapped to both taxonomies. Synthetic overlap, row-count, mapping, annual-wage, partial-month-retention, and invalid-key checks passed. The full notebook has not yet been rerun with the complete project data.
+
 ### G3. What the join is allowed to say
 - Demand: AI-title and AI-mention shares by month and by mapped industry (H5).
 - Pay: the asking-salary gap between AI and non-AI postings within the same category.
